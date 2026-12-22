@@ -1,0 +1,55 @@
+# Node
+node_modules/
+npm-debug.log*
+package-lock.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+dist/
+build/
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Pi-spezifisch
+*.gguf
+*.bin
+/models/
+
+# Secrets (werden in /etc/piclaw gespeichert)
+config.toml
+secrets.toml
+*.env
+.env.local
+*.key
+*.pem
+venv/
+venv
+piclaw-os/venv/
+
+# Persönliche Soul (nicht für Releases)
+SOUL.md
+
+# Laufzeit-Daten
+marketplace_seen.json
+*.db
+*.sqlite
+*.log
+
+# Interne Entwicklerdokumente
+SNAPSHOT.md
+GAPS.md
+DEV_REFERENCE.md
+
+# Interne Agenten-Notizen nicht versionieren
+**/.jules/sentinel.md

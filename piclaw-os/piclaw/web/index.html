@@ -1,0 +1,2114 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PiClaw OS</title>
+<style>
+  :root {
+    --bg:      #0d0f14;
+    --bg2:     #151820;
+    --bg3:     #1c1f2b;
+    --border:  #2a2d3e;
+    --accent:  #7c6af7;
+    --accent2: #4fc3f7;
+    --green:   #4caf82;
+    --red:     #f06464;
+    --yellow:  #f0c060;
+    --text:    #e0e2f0;
+    --text2:   #8890b0;
+    --font:    'JetBrains Mono', 'Fira Code', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font);
+         font-size: 13px; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  #conn-banner { display: none; background: #3a1a1a; color: var(--red);
+                 text-align: center; padding: 6px; font-size: 12px;
+                 border-bottom: 1px solid var(--red); flex-shrink: 0; }
+  header { background: var(--bg2); border-bottom: 1px solid var(--border);
+           padding: 10px 20px; display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
+  .logo { font-size: 17px; font-weight: 700; color: var(--accent); letter-spacing: -0.5px; }
+  .logo span { color: var(--accent2); }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green);
+                box-shadow: 0 0 6px var(--green); animation: pulse 2s infinite; flex-shrink: 0; }
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:.4} }
+  .header-info { color: var(--text2); font-size: 11px; }
+  .mode-badge { padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .mode-api   { background: rgba(76,175,130,.15); color: var(--green);  border: 1px solid var(--green); }
+  .mode-local { background: rgba(240,192,96,.15);  color: var(--yellow); border: 1px solid var(--yellow); }
+  .mode-boot  { background: rgba(136,144,176,.15); color: var(--text2);  border: 1px solid var(--border); }
+  .tabs { margin-left: auto; display: flex; gap: 4px; }
+  .tab { padding: 5px 14px; border-radius: 6px; cursor: pointer; border: none;
+         background: transparent; color: var(--text2); font-family: var(--font);
+         font-size: 12px; transition: all .15s; }
+  .tab:hover { background: var(--bg3); color: var(--text); }
+  .tab.active { background: var(--bg3); color: var(--accent); border-bottom: 2px solid var(--accent); }
+  main { flex: 1; overflow: hidden; display: flex; }
+  .panel { display: none; flex: 1; overflow: hidden; }
+  .panel.active { display: flex; }
+  .card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; }
+  .btn { border: none; border-radius: 6px; cursor: pointer; font-family: var(--font);
+         font-size: 12px; padding: 5px 12px; transition: opacity .15s; }
+  .btn:hover { opacity: .85; }
+  .btn-primary { background: var(--accent);  color: #fff; }
+  .btn-green   { background: #1a3a2a; color: #4caf50; }
+  .btn-red     { background: #3a1a1a; color: #f44336; }
+  .btn-yellow  { background: #3a2a10; color: var(--yellow); }
+  .btn-ghost   { background: var(--bg3); color: var(--text2); }
+  .section-title { font-size: 10px; text-transform: uppercase; letter-spacing: 1px;
+                   color: var(--text2); margin-bottom: 10px; }
+  .badge { display: inline-block; border-radius: 4px; padding: 2px 7px; font-size: 10px; font-weight: 600; }
+  .badge-green  { background: #1a3a2a; color: #4caf50; }
+  .badge-red    { background: #3a1a1a; color: #f44336; }
+  .badge-yellow { background: #3a2a10; color: var(--yellow); }
+  .badge-gray   { background: var(--bg3); color: var(--text2); }
+  /* Dashboard */
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .stat-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px;
+               padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+  .stat-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--text2); }
+  .stat-value { font-size: 24px; font-weight: 700; color: var(--text); }
+  .stat-sub   { font-size: 11px; color: var(--text2); }
+  .stat-bar   { height: 4px; background: var(--bg3); border-radius: 2px; overflow: hidden; }
+  .stat-bar-fill { height: 100%; border-radius: 2px; transition: width .5s; }
+  .bar-green  { background: var(--green); }
+  .bar-yellow { background: var(--yellow); }
+  .bar-red    { background: var(--red); }
+  .services-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .svc-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px;
+              padding: 10px 14px; display: flex; align-items: center; gap: 10px; }
+  .svc-dot      { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .svc-active   { background: var(--green); box-shadow: 0 0 5px var(--green); }
+  .svc-inactive { background: var(--red); }
+  /* Agents */
+  .agent-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .agent-actions { display: flex; gap: 6px; margin-left: auto; flex-shrink: 0; }
+  .agent-hint { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px;
+                padding: 14px; font-size: 12px; color: var(--text2); line-height: 1.7; }
+  .agent-hint code { color: var(--accent); background: var(--bg3); padding: 2px 6px; border-radius: 4px; }
+  /* Soul */
+  #soul-editor { flex: 1; background: var(--bg2); border: 1px solid var(--border); border-radius: 8px;
+                 color: var(--text); font-family: 'Fira Code', monospace; font-size: 13px;
+                 padding: 14px; resize: none; line-height: 1.7; outline: none; transition: border .2s; }
+  #soul-editor:focus { border-color: var(--accent); }
+  /* Chat */
+  .chat-messages { flex: 1; overflow-y: auto; padding: 20px;
+                   display: flex; flex-direction: column; gap: 14px; }
+  .msg { display: flex; flex-direction: column; gap: 4px; max-width: 85%; }
+  .msg.user      { align-self: flex-end;   align-items: flex-end; }
+  .msg.assistant { align-self: flex-start; }
+  .msg-bubble { padding: 10px 14px; border-radius: 10px; line-height: 1.6;
+                white-space: pre-wrap; word-break: break-word; }
+  .user .msg-bubble      { background: var(--accent); color: #fff; border-radius: 10px 10px 2px 10px; }
+  .assistant .msg-bubble { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px 10px 10px 2px; }
+  .msg-bubble code { background: var(--bg3); padding: 1px 5px; border-radius: 3px;
+                     font-family: var(--font); font-size: 12px; color: var(--accent2); }
+  .msg-bubble pre { background: var(--bg3); padding: 10px; border-radius: 6px;
+                    overflow-x: auto; margin: 8px 0; border: 1px solid var(--border); }
+  .msg-bubble pre code { background: none; padding: 0; color: var(--text); }
+  .msg-time { font-size: 10px; color: var(--text2); padding: 0 4px; }
+  .thinking { display: flex; gap: 4px; align-items: center; padding: 12px 14px;
+              background: var(--bg2); border: 1px solid var(--border);
+              border-radius: 10px; align-self: flex-start; }
+  .thinking span { width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
+                   animation: bounce 1.2s infinite; }
+  .thinking span:nth-child(2){animation-delay:.2s} .thinking span:nth-child(3){animation-delay:.4s}
+  @keyframes bounce { 0%,80%,100%{transform:scale(.6);opacity:.4} 40%{transform:scale(1);opacity:1} }
+  .chat-input-area { padding: 12px 20px 16px; background: var(--bg);
+                     border-top: 1px solid var(--border); display: flex; gap: 10px; flex-shrink: 0; }
+  .chat-input { flex: 1; background: var(--bg2); border: 1px solid var(--border);
+                border-radius: 8px; padding: 10px 14px; color: var(--text);
+                font-family: var(--font); font-size: 13px; outline: none; resize: none;
+                height: 44px; max-height: 140px; overflow-y: auto; transition: border .2s; }
+  .chat-input:focus { border-color: var(--accent); }
+  .send-btn { background: var(--accent); border: none; color: #fff; border-radius: 8px;
+              width: 44px; height: 44px; cursor: pointer; font-size: 18px;
+              display: flex; align-items: center; justify-content: center; transition: opacity .2s; }
+  .send-btn:hover{opacity:.85} .send-btn:disabled{opacity:.4;cursor:not-allowed}
+  .ui-select { background: var(--bg2); border: 1px solid var(--border); color: var(--text);
+               border-radius: 8px; padding: 0 10px; font-family: var(--font); font-size: 12px; height: 40px; }
+  /* Agent-Detail (aufklappbar) */
+  .agent-detail { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 10px; }
+  .agent-result { background: var(--bg3); border-radius: 6px; padding: 10px;
+                  white-space: pre-wrap; word-break: break-word; font-size: 12px; line-height: 1.6; }
+  .hist-row { display: flex; gap: 10px; padding: 6px 0; border-top: 1px solid var(--border);
+              font-size: 11px; align-items: baseline; }
+  .hist-row:first-child { border-top: none; }
+  /* Toasts */
+  #toasts { position: fixed; bottom: 16px; right: 16px; display: flex;
+            flex-direction: column; gap: 8px; z-index: 1000; }
+  .toast { background: var(--bg2); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+           border-radius: 8px; padding: 10px 14px; font-size: 12px; max-width: 340px;
+           box-shadow: 0 4px 12px rgba(0,0,0,.4); animation: toast-in .2s; }
+  .toast.error { border-left-color: var(--red); }
+  .toast.ok    { border-left-color: var(--green); }
+  @keyframes toast-in { from{opacity:0;transform:translateY(6px)} to{opacity:1} }
+  /* Data-Tables (LLM, Users) */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .data-table th { text-align: left; padding: 8px 10px; color: var(--text2); font-size: 10px;
+                   text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid var(--border);
+                   white-space: nowrap; }
+  .data-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .data-table tr:last-child td { border-bottom: none; }
+  /* Responsive: 10 Tabs passen nicht in eine Handy-Zeile */
+  .tabs { overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex-shrink: 0; }
+  @media (max-width: 900px) {
+    header { flex-wrap: wrap; padding: 8px 12px; }
+    .tabs { margin-left: 0; width: 100%; order: 10; }
+  }
+  ::-webkit-scrollbar{width:5px} ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+</style>
+</head>
+<body>
+
+<div id="conn-banner">⚠ Verbindung unterbrochen – versuche erneut…</div>
+
+<header>
+  <div class="logo">Pi<span>Claw</span> OS</div>
+  <div class="status-dot" id="status-dot"></div>
+  <div class="header-info" id="header-info">verbinde…</div>
+  <div class="header-info" id="who-val"></div>
+  <div id="mode-badge" class="mode-badge mode-boot">⚪ Booting</div>
+  <div class="tabs">
+    <button class="tab active" onclick="showPanel('dashboard',this)">Dashboard</button>
+    <button class="tab"        onclick="showPanel('memory',this)">Memory</button>
+    <button class="tab"        onclick="showPanel('agents',this)">Agenten</button>
+    <button class="tab"        onclick="showPanel('soul',this)">Soul</button>
+    <button class="tab"        onclick="showPanel('hardware',this)">Hardware</button>
+    <button class="tab"        onclick="showPanel('metrics',this)">📊 Metriken</button>
+    <button class="tab"        onclick="showPanel('llm',this)">🧠 LLM</button>
+    <button class="tab"        onclick="showPanel('camera',this)">📷 Kamera</button>
+    <button class="tab"        onclick="showPanel('shopping',this)">🛒 Einkauf</button>
+    <button class="tab" id="tab-users" style="display:none" onclick="showPanel('users',this)">👥 Users</button>
+    <button class="tab"        onclick="showPanel('chat',this)">Chat</button>
+  </div>
+</header>
+
+<main>
+
+<!-- Dashboard -->
+<div class="panel active" id="dashboard">
+  <div style="display:flex;flex-direction:column;padding:20px;gap:16px;overflow-y:auto;flex:1">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">CPU</div>
+        <div class="stat-value" id="cpu-val">—</div>
+        <div class="stat-sub"  id="cpu-sub">— cores</div>
+        <div class="stat-bar"><div class="stat-bar-fill" id="cpu-bar"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Temperatur</div>
+        <div class="stat-value" id="temp-val">—</div>
+        <div class="stat-sub">CPU</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Memory</div>
+        <div class="stat-value" id="mem-val">—</div>
+        <div class="stat-sub"  id="mem-sub">—</div>
+        <div class="stat-bar"><div class="stat-bar-fill" id="mem-bar"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Disk (/)</div>
+        <div class="stat-value" id="disk-val">—</div>
+        <div class="stat-sub"  id="disk-sub">—</div>
+        <div class="stat-bar"><div class="stat-bar-fill" id="disk-bar"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Uptime</div>
+        <div class="stat-value" style="font-size:16px" id="uptime-val">—</div>
+        <div class="stat-sub" id="hostname-val">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Netzwerk</div>
+        <div class="stat-value" style="font-size:16px" id="ip-val">—</div>
+        <div class="stat-sub" id="llm-val">—</div>
+      </div>
+      <div class="stat-card" style="cursor:pointer" onclick="showPanel('agents',document.querySelectorAll('.tab')[2])">
+        <div class="stat-label">Sub-Agenten</div>
+        <div class="stat-value" id="da-total">—</div>
+        <div class="stat-sub"  id="da-sub">— laufend</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Version</div>
+        <div class="stat-value" style="font-size:16px" id="version-val">—</div>
+        <div class="stat-sub" id="agent-val">PiClaw</div>
+      </div>
+    </div>
+    <div>
+      <div class="section-title">Services</div>
+      <div class="services-grid" id="services-grid">
+        <div class="svc-card" style="color:var(--text2)">Lade…</div>
+      </div>
+    </div>
+    <div>
+      <div class="section-title">Backups</div>
+      <div class="card" style="padding:14px">
+        <div id="backup-admin-row" style="display:none;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+          <button class="btn btn-primary" id="backup-create-btn" onclick="createBackup()">💾 Backup erstellen</button>
+          <label style="font-size:11px;color:var(--text2);display:flex;align-items:center;gap:5px">
+            <input type="checkbox" id="backup-metrics"> inkl. Metriken/Memory
+          </label>
+          <span id="backup-status" style="font-size:11px;color:var(--text2)"></span>
+        </div>
+        <div id="backup-list" style="font-size:12px;color:var(--text2)">Lade…</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Memory -->
+<div class="panel" id="memory">
+  <div style="display:flex;flex-direction:column;height:100%;padding:20px;gap:14px;overflow-y:auto">
+    <div class="card" style="padding:16px;display:flex;gap:24px;flex-wrap:wrap">
+      <div><div class="stat-label">Dateien</div><div class="stat-value" id="ms-files">—</div></div>
+      <div><div class="stat-label">Est. Tokens</div><div class="stat-value" id="ms-tokens">—</div></div>
+      <div><div class="stat-label">Sessions</div><div class="stat-value" id="ms-sessions">—</div></div>
+      <div><div class="stat-label">QMD Index</div><div class="stat-value" id="ms-qmd">—</div></div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <input id="mem-q" class="chat-input" style="height:40px;flex:1"
+             placeholder="Memory durchsuchen… (BM25 + Vektor + Reranking)"
+             onkeydown="if(event.key==='Enter')searchMemory()">
+      <select id="mem-col" class="ui-select">
+        <option value="all">Alle</option>
+        <option value="memory">Memory</option>
+        <option value="daily">Tageslogs</option>
+        <option value="sessions">Sessions</option>
+        <option value="workspace">Workspace</option>
+      </select>
+      <select id="mem-mode" class="ui-select">
+        <option value="query">Hybrid+Rerank</option>
+        <option value="vsearch">Semantisch</option>
+        <option value="search">BM25</option>
+      </select>
+      <button class="send-btn" onclick="searchMemory()">🔍</button>
+    </div>
+    <div id="mem-results" style="display:flex;flex-direction:column;gap:10px"></div>
+  </div>
+</div>
+
+<!-- Agenten -->
+<div class="panel" id="agents">
+  <div style="display:flex;flex-direction:column;height:100%;padding:20px;gap:14px;overflow-y:auto">
+    <div style="display:flex;align-items:center;gap:10px;flex-shrink:0">
+      <h2 style="font-size:15px;color:var(--accent)">🤖 Sub-Agenten</h2>
+      <button class="btn btn-ghost" onclick="loadAgents()">↻ Refresh</button>
+      <button class="btn btn-primary" onclick="showAddAgent()">+ Neuer Agent</button>
+      <span id="agents-count" style="font-size:11px;color:var(--text2)"></span>
+    </div>
+
+    <!-- Add Agent Form -->
+    <div id="add-agent-form" class="card" style="display:none;padding:14px;flex-shrink:0">
+      <div style="font-size:12px;color:var(--accent);margin-bottom:10px;font-weight:600">Neuen Sub-Agenten erstellen</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+        <div>
+          <div style="font-size:10px;color:var(--text2);margin-bottom:3px">Name</div>
+          <input id="new-agent-name" type="text" placeholder="z.B. Repo_Watcher"
+                 style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:6px 8px;color:var(--text);font-size:12px">
+        </div>
+        <div>
+          <div style="font-size:10px;color:var(--text2);margin-bottom:3px">Beschreibung</div>
+          <input id="new-agent-desc" type="text" placeholder="Was macht der Agent?"
+                 style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:6px 8px;color:var(--text);font-size:12px">
+        </div>
+      </div>
+      <div style="margin-bottom:8px">
+        <div style="font-size:10px;color:var(--text2);margin-bottom:3px">Mission (System-Prompt des Agenten)</div>
+        <textarea id="new-agent-mission" rows="3" placeholder="z.B. Prüfe die CPU-Temperatur und melde Werte über 70°C."
+                  style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:6px 8px;color:var(--text);font-size:12px;font-family:var(--font);resize:vertical"></textarea>
+      </div>
+      <div style="display:flex;gap:8px;align-items:end;margin-bottom:10px;flex-wrap:wrap">
+        <div>
+          <div style="font-size:10px;color:var(--text2);margin-bottom:3px">Zeitplan</div>
+          <select id="new-agent-sched-type" onchange="updateSchedInput()"
+                  style="background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:6px 8px;color:var(--text);font-size:12px">
+            <option value="once">Einmalig</option>
+            <option value="interval">Intervall (Sekunden)</option>
+            <option value="cron">Cron-Ausdruck</option>
+          </select>
+        </div>
+        <div id="sched-val-box" style="display:none">
+          <div style="font-size:10px;color:var(--text2);margin-bottom:3px" id="sched-val-label">Wert</div>
+          <input id="new-agent-sched-val" type="text" placeholder="3600"
+                 style="background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:6px 8px;color:var(--text);font-size:12px;font-family:monospace">
+        </div>
+        <label style="font-size:11px;color:var(--text2);display:flex;align-items:center;gap:5px;padding-bottom:7px">
+          <input type="checkbox" id="new-agent-notify" checked> Benachrichtigung nach Lauf
+        </label>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-primary" style="font-size:12px" onclick="addAgent()">Erstellen</button>
+        <button class="btn btn-ghost"   style="font-size:12px" onclick="hideAddAgent()">Abbrechen</button>
+      </div>
+    </div>
+
+    <div id="agents-list" style="display:flex;flex-direction:column;gap:10px">
+      <div style="color:var(--text2)">Lade…</div>
+    </div>
+    <div class="agent-hint" style="flex-shrink:0">
+      <strong style="color:var(--text)">Sub-Agenten erstellen:</strong><br>
+      Im Chat natürlichsprachlich beschreiben – der Agent kümmert sich um alles:<br>
+      <code>„Erstelle einen Agenten der täglich um 7 Uhr die CPU-Temperatur prüft"</code><br>
+      <code>„Mach einen Agenten der stündlich mein GitHub-Repo pullt und mich benachrichtigt"</code>
+    </div>
+  </div>
+</div>
+
+<!-- Soul -->
+<div class="panel" id="soul">
+  <div style="display:flex;flex-direction:column;height:100%;padding:20px;gap:12px">
+    <div style="display:flex;align-items:center;gap:10px;flex-shrink:0">
+      <h2 style="font-size:15px;color:var(--accent)">✨ Soul</h2>
+      <span style="font-size:11px;color:var(--text2)" id="soul-path"></span>
+    </div>
+    <div style="font-size:12px;color:var(--text2);line-height:1.6;flex-shrink:0">
+      Persönlichkeit, Aufgabe und Verhalten des Agenten – freier Text oder Markdown.
+      Änderungen wirken beim nächsten Gespräch.
+      <strong style="color:var(--accent)">Ctrl+S</strong> zum Speichern.
+    </div>
+    <textarea id="soul-editor" placeholder="Soul wird geladen…"
+              onkeydown="if((event.ctrlKey||event.metaKey)&&event.key==='s'){event.preventDefault();saveSoul();}"
+              oninput="document.getElementById('soul-charcount').textContent=this.value.length+' Zeichen'"></textarea>
+    <div style="display:flex;align-items:center;gap:10px;flex-shrink:0">
+      <div id="soul-status" style="font-size:12px;color:var(--text2)"></div>
+      <div id="soul-charcount" style="font-size:11px;color:var(--text2);margin-left:auto"></div>
+      <button class="btn btn-ghost" onclick="loadSoul()">↻ Neu laden</button>
+      <button class="btn btn-primary" onclick="saveSoul()">💾 Speichern</button>
+    </div>
+  </div>
+</div>
+
+<!-- Hardware -->
+<div class="panel" id="hardware">
+  <div style="display:flex;flex-direction:column;height:100%;padding:20px;gap:14px;overflow-y:auto">
+
+    <!-- Header -->
+    <div style="display:flex;align-items:center;gap:10px;flex-shrink:0">
+      <h2 style="font-size:15px;color:var(--accent)">🔌 Hardware</h2>
+      <button class="btn btn-ghost" onclick="loadHardware()">↻ Refresh</button>
+      <span id="hw-temp-badge" style="font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--surface)"></span>
+    </div>
+
+    <!-- Pi Info -->
+    <div class="stat-card">
+      <div style="font-size:11px;color:var(--text2);margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px">Raspberry Pi</div>
+      <div id="hw-pi-model" style="font-size:13px;color:var(--text);margin-bottom:6px">–</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px">
+        <div><div style="font-size:10px;color:var(--text2)">CPU Temp</div><div id="hw-temp" style="font-size:18px;font-weight:700">–</div></div>
+        <div><div style="font-size:10px;color:var(--text2)">CPU Clock</div><div id="hw-clock" style="font-size:18px;font-weight:700">–</div></div>
+        <div><div style="font-size:10px;color:var(--text2)">Core Volt</div><div id="hw-volt" style="font-size:18px;font-weight:700">–</div></div>
+        <div><div style="font-size:10px;color:var(--text2)">RAM</div><div id="hw-ram" style="font-size:18px;font-weight:700">–</div></div>
+      </div>
+    </div>
+
+    <!-- Throttle Status -->
+    <div id="hw-throttle-box" class="stat-card" style="display:none">
+      <div style="font-size:11px;color:var(--text2);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px">Throttle / Power</div>
+      <div id="hw-throttle-msg" style="font-size:13px"></div>
+    </div>
+
+    <!-- Thermal routing -->
+    <div class="stat-card">
+      <div style="font-size:11px;color:var(--text2);margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px">LLM-Routing (thermisch)</div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <div><div style="font-size:10px;color:var(--text2)">Status</div><div id="hw-thermal-state" style="font-size:14px;font-weight:600">–</div></div>
+        <div><div style="font-size:10px;color:var(--text2)">Lokales LLM</div><div id="hw-local-ok" style="font-size:14px;font-weight:600">–</div></div>
+      </div>
+    </div>
+
+    <!-- I2C Scanner -->
+    <div class="stat-card">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <div style="font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px">I2C Bus Scanner</div>
+        <button class="btn btn-ghost" style="font-size:11px;padding:2px 8px" onclick="runI2CScan()">Scan</button>
+      </div>
+      <div id="hw-i2c-result" style="font-size:12px;color:var(--text2);font-family:monospace;white-space:pre-wrap">Noch nicht gescannt. Klick "Scan".</div>
+    </div>
+
+    <!-- Sensors -->
+    <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;margin-top:4px">
+      <h3 style="font-size:13px;color:var(--text);margin:0">🌡️ Sensoren</h3>
+      <button class="btn btn-ghost" onclick="loadSensors()">↻ Refresh</button>
+      <button class="btn btn-primary" style="font-size:11px;padding:4px 10px" onclick="showAddSensor()">+ Sensor</button>
+    </div>
+    <div id="sensors-list" style="display:flex;flex-direction:column;gap:8px">
+      <div style="color:var(--text2);font-size:13px">Lade…</div>
+    </div>
+
+    <!-- Add Sensor Form -->
+    <div id="add-sensor-form" style="display:none;background:var(--surface);border-radius:10px;padding:14px">
+      <div style="font-size:12px;color:var(--accent);margin-bottom:10px;font-weight:600">Sensor hinzufügen</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+        <div>
+          <div style="font-size:10px;color:var(--text2);margin-bottom:3px">Name</div>
+          <input id="new-sensor-name" type="text" placeholder="z.B. balcony_temp"
+                 style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:6px 8px;color:var(--text);font-size:12px">
+        </div>
+        <div>
+          <div style="font-size:10px;color:var(--text2);margin-bottom:3px">Typ</div>
+          <select id="new-sensor-type"
+                  style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:6px 8px;color:var(--text);font-size:12px">
+            <option value="DHT22">DHT22 (Temp+Feuchte, GPIO)</option>
+            <option value="DS18B20">DS18B20 (Temp, 1-Wire)</option>
+            <option value="BMP280">BMP280 (Druck+Temp, I2C)</option>
+            <option value="SHT40">SHT40 (Temp+Feuchte, I2C)</option>
+            <option value="BH1750">BH1750 (Licht, I2C)</option>
+            <option value="ADS1115">ADS1115 (ADC, I2C)</option>
+            <option value="INA219">INA219 (Strom/Spannung, I2C)</option>
+            <option value="PIR">PIR (Bewegung, GPIO)</option>
+            <option value="HC_SR04">HC-SR04 (Distanz, GPIO)</option>
+            <option value="GPIO_INPUT">GPIO Input (Schalter/Taster)</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-bottom:8px">
+        <div style="font-size:10px;color:var(--text2);margin-bottom:3px">Beschreibung</div>
+        <input id="new-sensor-desc" type="text" placeholder="z.B. DHT22 auf dem Balkon"
+               style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:6px 8px;color:var(--text);font-size:12px">
+      </div>
+      <div style="margin-bottom:10px">
+        <div style="font-size:10px;color:var(--text2);margin-bottom:3px">Config (JSON)</div>
+        <input id="new-sensor-config" type="text" placeholder='{"pin": 4}'
+               style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:6px 8px;color:var(--text);font-size:12px;font-family:monospace">
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-primary" style="font-size:12px" onclick="addSensor()">Hinzufügen</button>
+        <button class="btn btn-ghost"   style="font-size:12px" onclick="hideAddSensor()">Abbrechen</button>
+      </div>
+    </div>
+
+    <!-- Config hint -->
+    <div class="agent-hint" style="flex-shrink:0">
+      <strong style="color:var(--text)">Sensor per Chat hinzufügen:</strong><br>
+      <code>„Füge einen DHT22 auf Pin 4 hinzu, nenn ihn balcony_temp"</code><br>
+      <code>„Scan den I2C Bus und zeig mir was angeschlossen ist"</code><br>
+      <code>„Lies alle Sensoren aus"</code>
+    </div>
+
+  </div>
+</div>
+
+<!-- Users (nur Admin) -->
+<div class="panel" id="users">
+  <div style="display:flex;flex-direction:column;height:100%;padding:20px;gap:14px;overflow-y:auto">
+    <div style="display:flex;align-items:center;gap:10px;flex-shrink:0">
+      <h2 style="font-size:15px;color:var(--accent)">👥 Users</h2>
+      <button class="btn btn-ghost" onclick="loadUsers()">↻ Refresh</button>
+    </div>
+    <div>
+      <div class="section-title">Wartend auf Freigabe</div>
+      <div id="users-pending" style="display:flex;flex-direction:column;gap:8px">
+        <div style="color:var(--text2);font-size:12px">Lade…</div>
+      </div>
+    </div>
+    <div>
+      <div class="section-title">Aktive Nutzer</div>
+      <div class="card" style="padding:0;overflow-x:auto">
+        <table class="data-table" id="users-table">
+          <thead><tr><th>Name</th><th>Rolle</th><th>Telegram</th><th>Zuletzt gesehen</th><th></th></tr></thead>
+          <tbody><tr><td colspan="5" style="color:var(--text2)">Lade…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Chat -->
+<div class="panel" id="chat">
+  <div class="chat-messages" id="chat-messages">
+    <div class="msg assistant">
+      <div class="msg-bubble">👋 Hallo! Ich bin PiClaw, dein KI-Betriebssystem.<br>
+Frag mich alles über diesen Raspberry Pi – Hardware, Services, WLAN, GPIO, Sub-Agenten und mehr.</div>
+      <div class="msg-time">System</div>
+    </div>
+  </div>
+  <div class="chat-input-area">
+    <textarea class="chat-input" id="chat-input"
+              placeholder="Frag mich alles… (Enter zum Senden, Shift+Enter Zeilenumbruch)" rows="1"></textarea>
+    <button class="send-btn" id="send-btn" onclick="sendMessage()">↑</button>
+  </div>
+</div>
+
+
+<!-- Metriken -->
+<div class="panel" id="metrics">
+  <div style="padding:20px;overflow-y:auto;width:100%">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+      <h2 style="font-size:15px;color:var(--accent)">📊 Metriken</h2>
+      <button class="btn btn-ghost" onclick="loadMetrics()">↻ Refresh</button>
+      <select id="metrics-range" onchange="loadMetrics()" style="background:var(--bg2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px;font-size:12px">
+        <option value="3600">1 Stunde</option>
+        <option value="21600">6 Stunden</option>
+        <option value="86400">24 Stunden</option>
+        <option value="604800">7 Tage</option>
+      </select>
+    </div>
+
+    <!-- Aktuelle Werte -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-bottom:24px" id="metrics-cards"></div>
+
+    <!-- Charts -->
+    <div style="display:grid;gap:20px">
+      <div class="card" style="padding:16px">
+        <div style="font-size:12px;color:var(--text2);margin-bottom:8px">🌡 CPU Temperatur</div>
+        <canvas id="chart-temp" height="80"></canvas>
+      </div>
+      <div class="card" style="padding:16px">
+        <div style="font-size:12px;color:var(--text2);margin-bottom:8px">⚡ CPU Last &amp; RAM</div>
+        <canvas id="chart-cpu-ram" height="80"></canvas>
+      </div>
+    </div>
+
+    <p style="font-size:11px;color:var(--text2);margin-top:16px" id="metrics-footer"></p>
+  </div>
+</div>
+
+<!-- Einkaufsliste -->
+<div class="panel" id="shopping">
+  <div style="padding:20px;overflow-y:auto;width:100%">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap">
+      <h2 style="font-size:15px;color:var(--accent)">🛒 Einkaufsliste</h2>
+      <button class="btn btn-ghost" onclick="loadShopping()">↻ Refresh</button>
+      <button class="btn btn-ghost" onclick="shoppingSample()" id="shopping-sample-btn"
+              title="Preise sofort erfassen statt auf den täglichen Lauf zu warten">
+        ⏱ Preise jetzt erfassen</button>
+      <button class="btn btn-primary" onclick="shoppingBasket()" id="shopping-basket-btn"
+              title="In welchem Laden ist der ganze Einkauf am günstigsten?">
+        🧮 Warenkorb vergleichen</button>
+      <span id="shopping-sample-status" style="font-size:11px;color:var(--text2)"></span>
+    </div>
+
+    <div id="shopping-basket" style="margin-bottom:20px"></div>
+
+    <!-- Tägliche Zusammenfassung. Wochentage und Uhrzeit frei wählbar,
+         daraus wird der cron-Ausdruck des Sub-Agenten abgeleitet. -->
+    <details id="shopping-digest-box" style="margin-bottom:20px">
+      <summary style="cursor:pointer;font-size:12px;color:var(--accent)">
+        📬 Tägliche Zusammenfassung</summary>
+      <div class="card" style="padding:16px;margin-top:10px">
+        <label style="display:flex;align-items:center;gap:8px;font-size:12px">
+          <input type="checkbox" id="digest-enabled"> per Telegram zuschicken
+        </label>
+        <div id="digest-tage" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;
+             font-size:12px"></div>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap">
+          <span style="font-size:12px;color:var(--text2)">um</span>
+          <input id="digest-zeit" type="time" value="07:00" style="flex:0 0 110px">
+          <button class="btn btn-primary" onclick="shoppingDigestSave()"
+                  id="digest-save-btn">Speichern</button>
+        </div>
+        <div style="font-size:11px;color:var(--text2);margin-top:8px">
+          Kommt nur, wenn sich etwas geändert hat — kein neuer Bestpreis,
+          kein neuer Laden, kein Preisrutsch heißt keine Nachricht.
+        </div>
+        <div id="digest-result" style="margin-top:10px;font-size:12px"></div>
+      </div>
+    </details>
+
+    <div id="shopping-location" style="font-size:12px;color:var(--text2);margin-bottom:8px"></div>
+
+    <!-- Wohnort. Die Umkreissuche haengt an der Hausnummer, nicht an der PLZ:
+         ein PLZ-Zentroid liegt in Grossstaedten Kilometer daneben. Deshalb
+         wird die Genauigkeit nach dem Speichern immer zurueckgemeldet. -->
+    <details id="shopping-home-box" style="margin-bottom:20px">
+      <summary style="cursor:pointer;font-size:12px;color:var(--accent)">
+        📍 Wohnort festlegen</summary>
+      <div class="card" style="padding:16px;margin-top:10px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input id="home-street" placeholder="Straße" style="flex:3 1 200px">
+          <input id="home-nr" placeholder="Nr." style="flex:1 1 70px">
+          <input id="home-zip" placeholder="PLZ" style="flex:1 1 90px">
+          <input id="home-city" placeholder="Ort" style="flex:2 1 150px">
+          <input id="home-radius" type="number" min="1" max="50" step="1"
+                 placeholder="km" title="Umkreis in km" style="flex:1 1 80px">
+          <button class="btn btn-primary" onclick="shoppingHomeSave()"
+                  id="home-save-btn">Speichern</button>
+        </div>
+        <div style="font-size:11px;color:var(--text2);margin-top:8px">
+          Mit Hausnummer, sonst liegt der Umkreis-Mittelpunkt daneben.
+        </div>
+        <div id="home-result" style="margin-top:10px;font-size:12px"></div>
+      </div>
+    </details>
+
+    <!-- Artikel anlegen. Der Testen-Knopf prüft den Suchbegriff live,
+         bevor der Artikel wochenlang stumm auf der Liste steht. -->
+    <div class="card" style="padding:16px;margin-bottom:20px">
+      <div class="section-title" style="margin-bottom:10px">Artikel hinzufügen</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start">
+        <input id="shopping-name" placeholder="z.B. Butter" style="flex:2 1 180px"
+               onkeydown="if(event.key==='Enter')shoppingAdd()">
+        <input id="shopping-qty" placeholder="Menge (250g)" style="flex:1 1 120px">
+        <input id="shopping-max" type="number" step="0.01" min="0"
+               placeholder="max. €" style="flex:1 1 100px">
+        <button class="btn btn-ghost" onclick="shoppingTest()" id="shopping-test-btn">🔍 Testen</button>
+        <button class="btn btn-primary" onclick="shoppingAdd()">Hinzufügen</button>
+      </div>
+      <div id="shopping-test-result" style="margin-top:12px;font-size:12px"></div>
+    </div>
+
+    <div id="shopping-items"></div>
+
+    <details style="margin-top:24px">
+      <summary style="cursor:pointer;font-size:12px;color:var(--text2)">
+        🏪 Märkte im Umkreis</summary>
+      <div id="shopping-stores" style="margin-top:12px"></div>
+    </details>
+  </div>
+</div>
+
+<!-- LLM-Backends -->
+<div class="panel" id="llm">
+  <div style="padding:20px;overflow-y:auto;width:100%">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap">
+      <h2 style="font-size:15px;color:var(--accent)">🧠 LLM-Backends</h2>
+      <button class="btn btn-ghost" onclick="loadLLM()">↻ Refresh</button>
+      <span id="llm-summary" style="font-size:11px;color:var(--text2)"></span>
+    </div>
+    <div id="llm-table"><div style="color:var(--text2)">Lade…</div></div>
+    <p style="font-size:11px;color:var(--text2);margin-top:14px;line-height:1.6">
+      <strong>auto-*</strong>-Backends werden vom Health-Monitor dynamisch entdeckt und bei Erholung
+      der Original-Backends automatisch wieder entfernt – eine schwankende Anzahl ist normal.
+      Die Monitor-Spalte kommt aus dem piclaw-agent-Daemon (Status-Datei, max. 10 min alt).
+    </p>
+  </div>
+</div>
+
+<!-- Kamera -->
+<div class="panel" id="camera">
+  <div style="padding:20px;overflow-y:auto;width:100%">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+      <h2 style="font-size:15px;color:var(--accent)">📷 Kamera</h2>
+      <button class="btn btn-ghost" onclick="loadCameraList()">↻ Refresh</button>
+    </div>
+
+    <!-- Kamera-Liste -->
+    <div id="camera-list-box" style="margin-bottom:20px">
+      <p style="color:var(--text2);font-size:12px">Kameras werden geladen…</p>
+    </div>
+
+    <!-- Snapshot -->
+    <div class="card" style="padding:16px;margin-bottom:16px">
+      <div style="font-size:13px;font-weight:600;margin-bottom:12px">📸 Foto aufnehmen</div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button class="btn" onclick="takeSnapshot()" id="snapshot-btn">📷 Foto</button>
+        <button class="btn btn-ghost" onclick="describeSnapshot()">🔍 Foto + KI-Analyse</button>
+        <span id="snapshot-status" style="font-size:12px;color:var(--text2)"></span>
+      </div>
+    </div>
+
+    <!-- Letztes Foto -->
+    <div id="snapshot-result" style="display:none;margin-bottom:20px">
+      <div class="card" style="padding:12px">
+        <div style="font-size:12px;color:var(--text2);margin-bottom:8px" id="snapshot-info"></div>
+        <img id="snapshot-img" style="max-width:100%;border-radius:8px;max-height:400px;object-fit:contain" />
+        <div id="snapshot-description" style="font-size:13px;margin-top:12px;line-height:1.5;display:none"></div>
+      </div>
+    </div>
+
+    <!-- Zeitraffer Status -->
+    <div class="card" style="padding:16px">
+      <div style="font-size:13px;font-weight:600;margin-bottom:8px">🎬 Zeitraffer</div>
+      <p style="font-size:12px;color:var(--text2)">Zeitraffer im Chat starten:<br>
+        <code style="background:var(--bg2);padding:2px 6px;border-radius:4px">"Starte Zeitraffer 'garten' alle 60 Sekunden"</code>
+      </p>
+    </div>
+  </div>
+</div>
+</main>
+
+<script>
+// ── Auth ──────────────────────────────────────────────────────────
+function authHeaders(){const t=window.PICLAW_TOKEN||'';return t?{'Authorization':`Bearer ${t}`}:{};}
+let _auth401shown=false;
+async function authFetch(url,opts={}){
+  opts.headers={...authHeaders(),...(opts.headers||{})};
+  const r=await fetch(url,opts);
+  if(r.status===401&&!_auth401shown){
+    _auth401shown=true;
+    const b=document.getElementById('conn-banner');
+    b.textContent='🔒 Token ungültig oder abgelaufen – PICLAW_LOGOUT() in der Browser-Konsole ausführen und Seite neu laden.';
+    b.style.display='block';
+  }
+  return r;
+}
+
+// ── Toasts ────────────────────────────────────────────────────────
+function showToast(msg,type='error'){
+  let c=document.getElementById('toasts');
+  if(!c){c=document.createElement('div');c.id='toasts';document.body.appendChild(c);}
+  const t=document.createElement('div');t.className='toast '+type;t.textContent=msg;
+  c.appendChild(t);setTimeout(()=>t.remove(),4000);
+}
+
+// ── Panel ─────────────────────────────────────────────────────────
+function showPanel(name,tabEl){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  const p=document.getElementById(name);if(p)p.classList.add('active');
+  if(tabEl)tabEl.classList.add('active');
+  if(name==='agents')  loadAgents();
+  if(name==='soul')    loadSoul();
+  if(name==='hardware')loadHardware();
+  if(name==='metrics') loadMetrics();
+  if(name==='llm')     loadLLM();
+  if(name==='camera')  loadCameraList();
+  if(name==='shopping')loadShopping();
+  if(name==='users')   loadUsers();
+  if(name==='memory')refreshMemoryStats();
+}
+
+// ── WebSocket ─────────────────────────────────────────────────────
+let ws=null,reconnectTimer=null,streamBuf='',streamEl=null;
+function connectWS(){
+  const proto=location.protocol==='https:'?'wss':'ws';
+  const tok=window.PICLAW_TOKEN?`?token=${encodeURIComponent(window.PICLAW_TOKEN)}`:'';
+  ws=new WebSocket(`${proto}://${location.host}/ws/chat${tok}`);
+  ws.onopen=()=>{
+    document.getElementById('conn-banner').style.display='none';
+    document.getElementById('status-dot').style.cssText='background:var(--green);box-shadow:0 0 6px var(--green)';
+    if(reconnectTimer){clearTimeout(reconnectTimer);reconnectTimer=null;}
+  };
+  ws.onclose=()=>{
+    document.getElementById('conn-banner').style.display='block';
+    document.getElementById('status-dot').style.cssText='background:var(--red);box-shadow:none';
+    reconnectTimer=setTimeout(connectWS,3000);
+  };
+  ws.onmessage=ev=>{
+    const m=JSON.parse(ev.data);
+    if(m.type==='thinking')showThinking();
+    else if(m.type==='token')appendToken(m.text);
+    else if(m.type==='reply')finalizeReply(m.text);
+    else if(m.type==='error'){removeThinking();addMsg('assistant','❌ '+m.text);}
+  };
+}
+
+// ── Chat ──────────────────────────────────────────────────────────
+function sendMessage(){
+  const inp=document.getElementById('chat-input'),text=inp.value.trim();
+  if(!text||!ws||ws.readyState!==WebSocket.OPEN)return;
+  addMsg('user',text);ws.send(JSON.stringify({text}));
+  inp.value='';inp.style.height='44px';
+  document.getElementById('send-btn').disabled=true;
+}
+function addMsg(role,text){
+  const c=document.getElementById('chat-messages');
+  const d=document.createElement('div');d.className=`msg ${role}`;
+  const b=document.createElement('div');b.className='msg-bubble';b.innerHTML=fmt(text);
+  const ts=document.createElement('div');ts.className='msg-time';ts.textContent=new Date().toLocaleTimeString();
+  d.appendChild(b);d.appendChild(ts);c.appendChild(d);c.scrollTop=c.scrollHeight;return d;
+}
+function showThinking(){
+  removeThinking();
+  const c=document.getElementById('chat-messages');
+  const d=document.createElement('div');d.id='thinking-indicator';d.className='thinking';
+  d.innerHTML='<span></span><span></span><span></span>';
+  c.appendChild(d);c.scrollTop=c.scrollHeight;streamBuf='';streamEl=null;
+}
+function appendToken(tok){
+  removeThinking();streamBuf+=tok;
+  if(!streamEl){
+    const c=document.getElementById('chat-messages');
+    const d=document.createElement('div');d.className='msg assistant';d.id='streaming-msg';
+    const b=document.createElement('div');b.className='msg-bubble';b.id='streaming-bub';
+    d.appendChild(b);c.appendChild(d);streamEl=b;
+  }
+  streamEl.innerHTML=fmt(streamBuf);
+  const c=document.getElementById('chat-messages');c.scrollTop=c.scrollHeight;
+}
+function finalizeReply(text){
+  removeThinking();const ex=document.getElementById('streaming-msg');if(ex)ex.remove();
+  streamEl=null;streamBuf='';addMsg('assistant',text);
+  document.getElementById('send-btn').disabled=false;
+}
+function removeThinking(){const el=document.getElementById('thinking-indicator');if(el)el.remove();}
+function fmt(t){
+  t=t.replace(/```(\w*)\n?([\s\S]*?)```/g,(_,l,c)=>`<pre><code>${esc(c.trim())}</code></pre>`);
+  t=t.replace(/`([^`]+)`/g,'<code>$1</code>');
+  t=t.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>');
+  t=t.replace(/\n/g,'<br>');return t;
+}
+function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+document.addEventListener('DOMContentLoaded',()=>{
+  const inp=document.getElementById('chat-input');
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}});
+  inp.addEventListener('input',()=>{inp.style.height='44px';inp.style.height=Math.min(inp.scrollHeight,140)+'px';});
+});
+
+// ── Dashboard ─────────────────────────────────────────────────────
+function barColor(p){return p>85?'bar-red':p>65?'bar-yellow':'bar-green';}
+function setBar(id,p){const el=document.getElementById(id);el.style.width=p+'%';el.className='stat-bar-fill '+barColor(p);}
+function val(id,v){const el=document.getElementById(id);if(el)el.textContent=v;}
+async function refreshStats(){
+  try{
+    const r=await authFetch('/api/stats');if(!r.ok)return;const d=await r.json();
+    val('header-info',`${d.hostname} · ${d.ip} · v${d.version||'?'}`);
+    val('cpu-val',d.cpu_percent.toFixed(0)+'%');val('cpu-sub',`${d.cpu_cores} cores`);setBar('cpu-bar',d.cpu_percent);
+    val('temp-val',d.temp_celsius!=null?d.temp_celsius.toFixed(1)+'°C':'N/A');
+    val('mem-val',d.memory.percent.toFixed(0)+'%');val('mem-sub',`${d.memory.used_mb}/${d.memory.total_mb} MB`);setBar('mem-bar',d.memory.percent);
+    val('disk-val',d.disk.percent.toFixed(0)+'%');val('disk-sub',`${d.disk.used_gb}/${d.disk.total_gb} GB`);setBar('disk-bar',d.disk.percent);
+    val('uptime-val',d.uptime);val('hostname-val',d.hostname);val('ip-val',d.ip);val('llm-val',d.llm);
+    val('version-val', 'v'+(d.version||'?'));
+    val('agent-val', d.agent||'PiClaw');
+  }catch(e){}
+}
+async function refreshServices(){
+  try{
+    const r=await authFetch('/api/services');if(!r.ok)return;const svcs=await r.json();
+    document.getElementById('services-grid').innerHTML=svcs.map(s=>`
+      <div class="svc-card">
+        <div class="svc-dot ${s.active?'svc-active':'svc-inactive'}"></div>
+        <div style="font-size:12px">${s.name}</div>
+      </div>`).join('');
+  }catch(e){}
+}
+async function refreshMode(){
+  try{
+    const r=await authFetch('/api/mode');if(!r.ok)return;const d=await r.json();
+    const b=document.getElementById('mode-badge');
+    if(d.mode==='api'){b.className='mode-badge mode-api';b.textContent='🟢 '+(d.backend||'Cloud API');}
+    else if(d.mode==='local'){b.className='mode-badge mode-local';b.textContent='🟡 Lokal';}
+    else{b.className='mode-badge mode-boot';b.textContent='⚪ '+(d.mode||'Booting');}
+  }catch(e){}
+}
+async function refreshAgentSummary(){
+  try{
+    const r=await authFetch('/api/subagents');if(!r.ok)return;const d=await r.json();
+    const agents=d.sub_agents||[],running=agents.filter(a=>a.running).length;
+    val('da-total',agents.length.toString());val('da-sub',`${running} laufend`);
+  }catch(e){}
+}
+
+// ── Memory ────────────────────────────────────────────────────────
+async function refreshMemoryStats(){
+  try{
+    const r=await authFetch('/api/memory/stats');if(!r.ok)return;const d=await r.json();
+    val('ms-files',d.files??'—');
+    val('ms-tokens',d.est_tokens?d.est_tokens.toLocaleString():'—');
+    val('ms-sessions',d.sessions??'—');
+    val('ms-qmd',d.qmd_available?(d.collections_ready?'✅ ready':'⏳ indexing'):'⚠ n/a');
+  }catch(e){}
+}
+async function searchMemory(){
+  const q=document.getElementById('mem-q').value.trim();
+  const col=document.getElementById('mem-col').value;
+  const mode=document.getElementById('mem-mode').value;
+  if(!q)return;
+  const c=document.getElementById('mem-results');
+  c.innerHTML='<div style="color:var(--text2);font-size:12px">Suche…</div>';
+  try{
+    const r=await authFetch(`/api/memory/search?q=${encodeURIComponent(q)}&collection=${col}&mode=${mode}`);
+    const d=await r.json();
+    if(!d.results?.length){c.innerHTML='<div style="color:var(--text2)">Keine Ergebnisse.</div>';return;}
+    c.innerHTML=d.results.map(res=>`
+      <div class="card" style="padding:12px 14px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+          <span style="color:var(--accent2);font-size:11px">${res.source?.split('/').pop()??'?'}</span>
+          <span style="color:var(--text2);font-size:11px">score: ${res.score} · ${res.collection}</span>
+        </div>
+        <div style="white-space:pre-wrap;font-size:12px;line-height:1.6">${esc(res.text)}</div>
+      </div>`).join('');
+  }catch(e){c.innerHTML=`<div style="color:var(--red)">Fehler: ${esc(String(e))}</div>`;}
+}
+
+// ── Hardware ───────────────────────────────────────────────────────
+async function loadHardware(){
+  try{
+    const r=await authFetch('/api/hardware');
+    const d=await r.json();
+    document.getElementById('hw-pi-model').textContent=d.model||'–';
+    document.getElementById('hw-ram').textContent=d.ram_mb?d.ram_mb+'MB':'–';
+    const temp=d.temp_celsius;
+    if(temp!=null){
+      const el=document.getElementById('hw-temp');
+      el.textContent=temp.toFixed(1)+'°C';
+      el.style.color=temp>80?'#ff4a4a':temp>70?'#ff9900':temp>55?'#ffcc00':'var(--accent)';
+      document.getElementById('hw-temp-badge').textContent=temp.toFixed(1)+'°C';
+      document.getElementById('hw-temp-badge').style.color=el.style.color;
+    }
+    if(d.clocks_mhz&&d.clocks_mhz.arm)
+      document.getElementById('hw-clock').textContent=Math.round(d.clocks_mhz.arm)+'MHz';
+    if(d.voltages_v&&d.voltages_v.core)
+      document.getElementById('hw-volt').textContent=d.voltages_v.core.toFixed(3)+'V';
+    if(d.throttle){
+      const box=document.getElementById('hw-throttle-box');
+      const msg=document.getElementById('hw-throttle-msg');
+      if(d.throttle.current.length||d.throttle.history.length){
+        box.style.display='block';
+        box.style.borderLeft='3px solid #ff4a4a';
+        msg.innerHTML=(d.throttle.current.length?'<span style="color:#ff4a4a">🔴 Jetzt: '+d.throttle.current.join(', ')+'</span><br>':'')+
+          (d.throttle.history.length?'<span style="color:#ff9900">⚠️ Verlauf: '+d.throttle.history.join(', ')+'</span>':'');
+      }else{box.style.display='none';}
+    }
+    if(d.thermal){
+      const states={cool:'✅ Kühl',warm:'🟡 Warm',hot:'🟠 Heiß',critical:'🔴 Kritisch',emergency:'⚠️ Notfall'};
+      document.getElementById('hw-thermal-state').textContent=states[d.thermal.state]||d.thermal.state;
+      const lok=document.getElementById('hw-local-ok');
+      lok.textContent=d.thermal.local_ok?'✅ Erlaubt':'❌ Deaktiviert';
+      lok.style.color=d.thermal.local_ok?'var(--accent)':'#ff4a4a';
+    }
+  }catch(e){console.error('hw load',e);}
+  loadSensors();
+}
+
+async function runI2CScan(){
+  const el=document.getElementById('hw-i2c-result');
+  el.textContent='Scanne…';
+  try{
+    const r=await authFetch('/api/hardware/i2c?bus=-1');
+    const d=await r.json();
+    if(d.error){el.textContent='Fehler: '+d.error;return;}
+    let out='';
+    for(const bus of d.buses){
+      out+=`Bus ${bus.bus}:${bus.simulated?' [SIMULIERT]':''}
+`;
+      if(bus.error){out+=`  Fehler: ${bus.error}
+`;}
+      else if(!bus.count){out+=`  Keine Geräte gefunden
+`;}
+      else{for(const dev of bus.devices)out+=`  ${dev.known?'★':'?'} ${dev.address}: ${dev.name} – ${dev.desc}
+`;}
+    }
+    el.textContent=out||'Leer';
+  }catch(e){el.textContent='Scan fehlgeschlagen: '+e.message;}
+}
+
+async function loadSensors(){
+  const el=document.getElementById('sensors-list');
+  try{
+    const r=await authFetch('/api/sensors');
+    const d=await r.json();
+    if(!d.sensors||!d.sensors.length){
+      el.innerHTML='<div style="color:var(--text2);font-size:13px">Noch keine Sensoren. Klick "+ Sensor" oder frag im Chat.</div>';
+      return;
+    }
+    el.innerHTML=d.sensors.map(s=>{
+      const last=s.last_reading;
+      const vals=last&&last.values?Object.entries(last.values).map(([k,v])=>`<span style="color:var(--accent)">${v}</span><span style="color:var(--text2);font-size:10px"> ${k}</span>`).join('  '):'';
+      const err=last&&last.error?`<span style="color:#ff4a4a;font-size:11px">${last.error}</span>`:'';
+      return `<div class="stat-card" style="padding:10px 14px">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
+          <div>
+            <div style="font-size:13px;font-weight:600;color:var(--text)">${s.name}</div>
+            <div style="font-size:11px;color:var(--text2)">${s.type}${s.description?' – '+s.description:''}</div>
+            <div style="margin-top:6px;font-size:14px">${vals}${err}</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-shrink:0">
+            <button class="btn btn-ghost" style="font-size:11px;padding:2px 8px" onclick="readSensor('${s.name}')">▶ Lesen</button>
+            <button class="btn btn-ghost" style="font-size:11px;padding:2px 8px;color:#ff6b6b" onclick="deleteSensor('${s.name}')">✕</button>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }catch(e){el.innerHTML='<div style="color:#ff4a4a">Fehler: '+e.message+'</div>';}
+}
+
+async function readSensor(name){
+  try{
+    const r=await authFetch('/api/sensors/'+name);
+    const d=await r.json();
+    loadSensors();// refresh list
+    if(d.error)showToast('Sensor-Fehler: '+d.error);
+  }catch(e){showToast('Sensor-Fehler: '+e.message);}
+}
+
+async function deleteSensor(name){
+  if(!confirm('Sensor "'+name+'" löschen?'))return;
+  await authFetch('/api/sensors/'+name,{method:'DELETE'});
+  loadSensors();
+}
+
+function showAddSensor(){document.getElementById('add-sensor-form').style.display='block';}
+function hideAddSensor(){document.getElementById('add-sensor-form').style.display='none';}
+
+async function addSensor(){
+  const name=document.getElementById('new-sensor-name').value.trim();
+  const type=document.getElementById('new-sensor-type').value;
+  const desc=document.getElementById('new-sensor-desc').value.trim();
+  const cfgRaw=document.getElementById('new-sensor-config').value.trim();
+  if(!name){showToast('Name erforderlich');return;}
+  let config={};
+  if(cfgRaw){try{config=JSON.parse(cfgRaw);}catch{showToast('Config muss gültiges JSON sein');return;}}
+  const r=await authFetch('/api/sensors',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,type,description:desc,config})});
+  const d=await r.json();
+  if(d.error){showToast('Fehler: '+d.error);}else{hideAddSensor();loadSensors();showToast('Sensor angelegt','ok');}
+}
+
+
+// ── Agents ────────────────────────────────────────────────────────
+const expandedAgents=new Set();
+let _agentsById={};
+function fmtTs(iso){return iso?iso.slice(0,16).replace('T',' '):'—';}
+function fmtDur(s){
+  if(s==null)return'';
+  return s<60?Math.round(s)+'s':Math.round(s/60)+'m '+Math.round(s%60)+'s';
+}
+async function loadAgents(){
+  const list=document.getElementById('agents-list'),cnt=document.getElementById('agents-count');
+  try{
+    const r=await authFetch('/api/subagents');if(!r.ok)return;const d=await r.json();
+    const agents=d.sub_agents||[],running=agents.filter(a=>a.running).length;
+    _agentsById={};agents.forEach(a=>_agentsById[a.id]=a);
+    cnt.textContent=`${agents.length} definiert · ${running} laufend`;
+    val('da-total',agents.length.toString());val('da-sub',`${running} laufend`);
+    if(!agents.length){
+      list.innerHTML='<div style="color:var(--text2)">Noch keine Sub-Agenten definiert.</div>';return;
+    }
+    list.innerHTML=agents.map(a=>{
+      const icon={ok:'✅',error:'❌',timeout:'⏱️',running:'⚙️'}[a.last_status]||'⬜';
+      const runBadge=a.running?'<span class="badge badge-green">RUNNING</span>':'';
+      const disBadge=!a.enabled?'<span class="badge badge-gray">DISABLED</span>':'';
+      const ownBadge=a.owner_id
+        ?`<span class="badge badge-gray">👤 ${esc(a.owner_name||a.owner_id.slice(0,8))}</span>`
+        :'<span class="badge badge-gray">SYSTEM</span>';
+      const lr=a.last_run?fmtTs(a.last_run):'nie';
+      const dur=a.last_duration_s!=null?` (${fmtDur(a.last_duration_s)})`:'';
+      const nxt=a.next_run?` &nbsp;|&nbsp; nächster: ${fmtTs(a.next_run)}`:'';
+      const open=expandedAgents.has(a.id);
+      return `
+        <div class="agent-card" id="ac-${esc(a.id)}">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;cursor:pointer" onclick="toggleAgent('${esc(a.id)}')">
+            <span style="font-size:18px">${icon}</span>
+            <span style="font-weight:600;font-size:14px">${esc(a.name)}</span>
+            <span style="font-size:10px;color:var(--text2);background:var(--bg3);border-radius:4px;padding:2px 6px">${a.id}</span>
+            ${runBadge}${disBadge}${ownBadge}
+            <div class="agent-actions">
+              ${!a.running?`<button class="btn btn-yellow" onclick="event.stopPropagation();agentRun('${esc(a.name)}')">⚡ Jetzt</button>`:''}
+              ${!a.running?`<button class="btn btn-green"  onclick="event.stopPropagation();agentAct('${esc(a.name)}','start')">▶ Start</button>`:''}
+              ${ a.running?`<button class="btn btn-red"    onclick="event.stopPropagation();agentAct('${esc(a.name)}','stop')">■ Stop</button>`:''}
+              <button class="btn btn-ghost" style="color:var(--red)" onclick="event.stopPropagation();agentDel('${esc(a.name)}')">✕</button>
+            </div>
+          </div>
+          <div style="font-size:12px;color:var(--text);line-height:1.5">${esc(a.description)}</div>
+          <div style="font-size:11px;color:var(--text2);margin-top:4px">
+            schedule: <strong>${a.schedule}</strong> &nbsp;|&nbsp;
+            letzter Lauf: ${lr}${dur} &nbsp;|&nbsp; status: ${a.last_status||'—'}${nxt}
+          </div>
+          <div class="agent-detail" id="ad-${esc(a.id)}" style="display:${open?'block':'none'}"></div>
+        </div>`;
+    }).join('');
+    // Bereits aufgeklappte Karten nach dem Re-Render neu befüllen
+    expandedAgents.forEach(id=>{if(_agentsById[id])renderAgentDetail(id);});
+  }catch(e){list.innerHTML=`<div style="color:var(--red)">Fehler: ${esc(String(e))}</div>`;}
+}
+function toggleAgent(id){
+  const det=document.getElementById('ad-'+id);
+  if(!det)return;
+  if(expandedAgents.has(id)){expandedAgents.delete(id);det.style.display='none';return;}
+  expandedAgents.add(id);det.style.display='block';
+  renderAgentDetail(id);
+}
+async function renderAgentDetail(id){
+  const det=document.getElementById('ad-'+id),a=_agentsById[id];
+  if(!det||!a)return;
+  const lastRes=a.last_result
+    ?`<div class="section-title">Letztes Ergebnis${a.last_duration_s!=null?' · '+fmtDur(a.last_duration_s):''}</div>
+       <div class="agent-result">${esc(a.last_result)}</div>`
+    :'<div style="color:var(--text2);font-size:12px">Noch kein Ergebnis aufgezeichnet.</div>';
+  det.innerHTML=lastRes+'<div style="color:var(--text2);font-size:11px;margin-top:8px">Lade Verlauf…</div>';
+  try{
+    const r=await authFetch(`/api/subagents/${encodeURIComponent(a.name)}/history`);
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const d=await r.json();
+    const hist=d.history||[];
+    const rows=hist.map(h=>{
+      const hIcon={ok:'✅',error:'❌',timeout:'⏱️'}[h.status]||'⬜';
+      return `<div class="hist-row">
+        <span style="flex-shrink:0">${hIcon}</span>
+        <span style="color:var(--text2);flex-shrink:0">${fmtTs(h.ts)}</span>
+        <span style="color:var(--text2);flex-shrink:0">${fmtDur(h.duration_s)}</span>
+        <span style="white-space:pre-wrap;word-break:break-word">${esc((h.result||'').slice(0,200))}</span>
+      </div>`;
+    }).join('');
+    det.innerHTML=lastRes+
+      `<div class="section-title" style="margin-top:10px">Verlauf (${hist.length})</div>`+
+      (rows||'<div style="color:var(--text2);font-size:12px">Keine Läufe aufgezeichnet.</div>');
+  }catch(e){
+    det.innerHTML=lastRes+`<div style="color:var(--red);font-size:11px;margin-top:8px">Verlauf nicht ladbar: ${esc(String(e))}</div>`;
+  }
+}
+async function agentAct(name,action){
+  try{
+    const r=await authFetch(`/api/subagents/${encodeURIComponent(name)}/${action}`,{method:'POST'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    setTimeout(loadAgents,800);
+  }catch(e){showToast(`${action} fehlgeschlagen: ${e.message}`);}
+}
+async function agentRun(name){
+  try{
+    const r=await authFetch(`/api/subagents/${encodeURIComponent(name)}/run`,{method:'POST'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const card=document.getElementById(`ac-${name}`);
+    if(card){card.style.borderColor='var(--yellow)';setTimeout(()=>{card.style.borderColor='';loadAgents();},2000);}
+  }catch(e){showToast('Start fehlgeschlagen: '+e.message);}
+}
+async function agentDel(name){
+  if(!confirm(`Sub-Agent "${name}" wirklich löschen?`))return;
+  try{
+    const r=await authFetch(`/api/subagents/${encodeURIComponent(name)}`,{method:'DELETE'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    loadAgents();
+  }catch(e){showToast('Löschen fehlgeschlagen: '+e.message);}
+}
+function showAddAgent(){document.getElementById('add-agent-form').style.display='block';}
+function hideAddAgent(){document.getElementById('add-agent-form').style.display='none';}
+function updateSchedInput(){
+  const type=document.getElementById('new-agent-sched-type').value;
+  const box=document.getElementById('sched-val-box');
+  const lbl=document.getElementById('sched-val-label');
+  const inp=document.getElementById('new-agent-sched-val');
+  box.style.display=type==='once'?'none':'block';
+  if(type==='interval'){lbl.textContent='Sekunden (min. 60)';inp.placeholder='3600';}
+  if(type==='cron'){lbl.textContent='Cron-Ausdruck';inp.placeholder='15 7 * * *';}
+}
+async function addAgent(){
+  const name=document.getElementById('new-agent-name').value.trim();
+  const description=document.getElementById('new-agent-desc').value.trim();
+  const mission=document.getElementById('new-agent-mission').value.trim();
+  const type=document.getElementById('new-agent-sched-type').value;
+  const schedVal=document.getElementById('new-agent-sched-val').value.trim();
+  const notify=document.getElementById('new-agent-notify').checked;
+  if(!name||!description||!mission){showToast('Name, Beschreibung und Mission sind Pflichtfelder');return;}
+  let schedule='once';
+  if(type==='interval'){
+    if(!/^\d+$/.test(schedVal)){showToast('Intervall muss eine Zahl (Sekunden) sein');return;}
+    schedule=`interval:${schedVal}`;
+  }else if(type==='cron'){
+    if(!schedVal){showToast('Cron-Ausdruck fehlt');return;}
+    schedule=`cron:${schedVal}`;
+  }
+  try{
+    const r=await authFetch('/api/subagents',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name,description,mission,schedule,notify})});
+    const d=await r.json();
+    if(!r.ok)throw new Error(d.detail||('HTTP '+r.status));
+    showToast(`Agent "${d.name}" erstellt`,'ok');
+    hideAddAgent();loadAgents();
+  }catch(e){showToast('Erstellen fehlgeschlagen: '+e.message);}
+}
+
+// ── Soul ──────────────────────────────────────────────────────────
+async function loadSoul(){
+  const ed=document.getElementById('soul-editor'),st=document.getElementById('soul-status');
+  try{
+    const r=await authFetch('/api/soul');if(!r.ok)return;const d=await r.json();
+    ed.value=d.content||'';
+    val('soul-path',d.path||'');st.textContent='';
+    val('soul-charcount',ed.value.length+' Zeichen');
+  }catch(e){st.textContent='❌ Fehler beim Laden.';st.style.color='var(--red)';}
+}
+async function saveSoul(){
+  const content=document.getElementById('soul-editor').value;
+  const st=document.getElementById('soul-status');
+  st.textContent='💾 Speichere…';st.style.color='var(--text2)';
+  try{
+    const r=await authFetch('/api/soul',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content})});
+    const d=await r.json();
+    st.textContent='✅ Gespeichert – wirkt beim nächsten Gespräch.';st.style.color='var(--green)';
+    setTimeout(()=>{st.textContent='';},5000);
+  }catch(e){st.textContent='❌ Fehler.';st.style.color='var(--red)';}
+}
+
+
+// ── Whoami / Users ────────────────────────────────────────────────
+let IS_ADMIN=false;
+async function loadWhoami(){
+  try{
+    const r=await authFetch('/api/whoami');if(!r.ok)return;const d=await r.json();
+    IS_ADMIN=!!d.is_admin;
+    val('who-val','👤 '+(d.name||'?'));
+    if(IS_ADMIN){
+      document.getElementById('tab-users').style.display='';
+      document.getElementById('backup-admin-row').style.display='flex';
+    }
+  }catch(e){}
+}
+async function loadUsers(){
+  const pend=document.getElementById('users-pending');
+  const tbody=document.querySelector('#users-table tbody');
+  try{
+    const [pr,ar]=await Promise.all([authFetch('/api/users/pending'),authFetch('/api/users')]);
+    if(!pr.ok||!ar.ok)throw new Error('HTTP '+(pr.ok?ar.status:pr.status));
+    const pending=(await pr.json()).pending||[];
+    const active=(await ar.json()).users||[];
+    pend.innerHTML=pending.length?pending.map(u=>`
+      <div class="card" style="padding:10px 14px;display:flex;align-items:center;gap:10px">
+        <span style="font-weight:600">${esc(u.name)}</span>
+        <span style="font-size:11px;color:var(--text2)">chat_id: ${esc(String(u.telegram_chat_id||'–'))} · seit ${fmtTs(u.created_at)}</span>
+        <div style="margin-left:auto;display:flex;gap:6px">
+          <button class="btn btn-green" onclick="userAct('${esc(u.id)}','approve')">✔ Freigeben</button>
+          <button class="btn btn-red"   onclick="userAct('${esc(u.id)}','revoke')">✕ Ablehnen</button>
+        </div>
+      </div>`).join('')
+      :'<div style="color:var(--text2);font-size:12px">Keine offenen Anfragen.</div>';
+    tbody.innerHTML=active.length?active.map(u=>`
+      <tr>
+        <td style="font-weight:600">${esc(u.name)}</td>
+        <td>${u.role==='admin'?'<span class="badge badge-green">ADMIN</span>':'<span class="badge badge-gray">USER</span>'}</td>
+        <td style="color:var(--text2)">${esc(String(u.telegram_chat_id||'–'))}</td>
+        <td style="color:var(--text2)">${fmtTs(u.last_seen)}</td>
+        <td><button class="btn btn-ghost" style="color:var(--red)" onclick="userRevoke('${esc(u.id)}','${esc(u.name)}')">Revoke</button></td>
+      </tr>`).join('')
+      :'<tr><td colspan="5" style="color:var(--text2)">Keine aktiven Nutzer.</td></tr>';
+  }catch(e){
+    pend.innerHTML=`<div style="color:var(--red);font-size:12px">Fehler: ${esc(String(e))}</div>`;
+    tbody.innerHTML='';
+  }
+}
+async function userAct(id,action){
+  try{
+    const r=await authFetch(`/api/users/${encodeURIComponent(id)}/${action}`,{method:'POST'});
+    const d=await r.json();
+    if(!r.ok)throw new Error(d.detail||('HTTP '+r.status));
+    showToast(action==='approve'?'Nutzer freigegeben':'Nutzer entfernt','ok');
+    loadUsers();
+  }catch(e){showToast('Aktion fehlgeschlagen: '+e.message);}
+}
+function userRevoke(id,name){
+  if(!confirm(`Nutzer "${name}" wirklich den Zugriff entziehen?`))return;
+  userAct(id,'revoke');
+}
+
+// ── Backups ───────────────────────────────────────────────────────
+async function loadBackups(){
+  const list=document.getElementById('backup-list');
+  try{
+    const r=await authFetch('/api/backup/list');if(!r.ok)return;const d=await r.json();
+    const backups=(d.backups||[]).slice(0,5);
+    if(!backups.length){list.textContent='Noch keine Backups vorhanden.';return;}
+    list.innerHTML=backups.map(b=>`
+      <div style="display:flex;gap:14px;padding:4px 0;flex-wrap:wrap">
+        <span style="color:var(--text);font-family:monospace">${esc(b.filename)}</span>
+        <span>${esc(b.age||'')}</span>
+        <span>${b.size_kb} KB</span>
+        <span>v${esc(String(b.version||'?'))}</span>
+      </div>`).join('');
+  }catch(e){}
+}
+async function createBackup(){
+  const btn=document.getElementById('backup-create-btn'),st=document.getElementById('backup-status');
+  btn.disabled=true;st.textContent='⏳ Erstelle Backup… (kann bei Metriken/Memory dauern)';
+  try{
+    const inc=document.getElementById('backup-metrics').checked;
+    const r=await authFetch('/api/backup/create?include_metrics='+inc,{method:'POST'});
+    const d=await r.json();
+    if(!r.ok)throw new Error(d.detail||('HTTP '+r.status));
+    st.textContent=`✅ ${d.filename} (${d.size_kb} KB)`;
+    showToast('Backup erstellt','ok');
+    loadBackups();
+  }catch(e){st.textContent='';showToast('Backup fehlgeschlagen: '+e.message);}
+  finally{btn.disabled=false;}
+}
+
+// ── Metriken ─────────────────────────────────────────────────────
+let metricsChartTemp=null, metricsChartCpuRam=null;
+
+async function loadMetrics(){
+  const since = document.getElementById('metrics-range')?.value || 3600;
+  try{
+    // Aktuelle Werte
+    const r = await authFetch('/api/metrics');
+    const d = await r.json();
+    renderMetricCards(d.metrics || {});
+
+    // Charts
+    await renderMetricChart('cpu_temp_c','chart-temp', since, '°C', '#e55');
+    await renderMultiChart(['cpu_percent','ram_percent'],'chart-cpu-ram', since);
+
+    const statsR = await authFetch('/api/metrics/stats');
+    const stats = await statsR.json();
+    const footer = document.getElementById('metrics-footer');
+    if(footer) footer.textContent = `DB: ${stats.total_points?.toLocaleString()} Messpunkte · ${stats.size_kb} KB · Retention: ${stats.retention_days} Tage`;
+  }catch(e){console.warn('Metriken Fehler:',e);}
+}
+
+function renderMetricCards(metrics){
+  const box = document.getElementById('metrics-cards');
+  if(!box) return;
+  const show = ['cpu_temp_c','cpu_percent','ram_percent','disk_percent','load_1m'];
+  const icons = {cpu_temp_c:'🌡',cpu_percent:'⚡',ram_percent:'🧠',disk_percent:'💾',load_1m:'📈'};
+  const labels = {cpu_temp_c:'CPU Temp',cpu_percent:'CPU Last',ram_percent:'RAM',disk_percent:'Disk',load_1m:'Load 1m'};
+  box.innerHTML = show.map(name => {
+    const m = metrics[name];
+    if(!m) return '';
+    const val = typeof m.value === 'number' ? m.value.toFixed(1) : m.value;
+    const unit = m.unit || '';
+    const pct = unit==='%' ? m.value : unit==='°C' ? m.value/85*100 : null;
+    const color = pct ? (pct<60?'var(--green)':pct<85?'#f59e0b':'var(--red)') : 'var(--accent)';
+    return `<div class="card" style="padding:12px;text-align:center">
+      <div style="font-size:22px">${icons[name]||'📊'}</div>
+      <div style="font-size:22px;font-weight:700;color:${color}">${val}${unit}</div>
+      <div style="font-size:11px;color:var(--text2)">${labels[name]||name}</div>
+    </div>`;
+  }).join('');
+}
+
+async function renderMetricChart(metric, canvasId, since, unit, color){
+  try{
+    const r = await authFetch(`/api/metrics/chart/${metric}?since=${since}&resolution=${Math.max(60,Math.floor(since/100))}`);
+    const d = await r.json();
+    const pts = (d.data || []).reverse();
+    if(!pts.length) return;
+
+    const canvas = document.getElementById(canvasId);
+    if(!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width = canvas.offsetWidth;
+    const H = canvas.height = 80;
+    ctx.clearRect(0,0,W,H);
+
+    const vals = pts.map(p=>p.value);
+    const minV = Math.min(...vals), maxV = Math.max(...vals);
+    const range = maxV - minV || 1;
+
+    // Draw line
+    ctx.beginPath();
+    ctx.strokeStyle = color || '#4f8ef7';
+    ctx.lineWidth = 2;
+    pts.forEach((p,i)=>{
+      const x = (i/(pts.length-1))*W;
+      const y = H - ((p.value-minV)/range*(H-10)+5);
+      i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+
+    // Fill
+    ctx.lineTo(W,H); ctx.lineTo(0,H); ctx.closePath();
+    ctx.fillStyle = (color||'#4f8ef7')+'22';
+    ctx.fill();
+
+    // Labels – Canvas kann keine CSS-Variablen, fester Hex-Wert (--text2)
+    ctx.fillStyle = '#8890b0';
+    ctx.font = '10px Arial';
+    ctx.fillText(`${minV.toFixed(1)}${unit}`, 4, H-3);
+    ctx.fillText(`${maxV.toFixed(1)}${unit}`, 4, 12);
+  }catch(e){console.debug('Chart error:',metric,e);}
+}
+
+// ── Einkaufsliste ─────────────────────────────────────────────────
+const shopEuro = v => (v==null ? '—' : Number(v).toFixed(2).replace('.',',')+' €');
+
+// Namen werden hier nachgeschlagen statt durch onclick-Attribute gereicht:
+// esc() maskiert nur & < >, kein Apostroph – ein Artikel wie "Lay's Chips"
+// würde das Attribut sonst zerreißen.
+let shoppingNames = {};
+
+async function loadShopping(){
+  const box = document.getElementById('shopping-items');
+  if(box) box.innerHTML = '<p style="color:var(--text2);font-size:12px">Lade…</p>';
+  try{
+    const r = await authFetch('/api/shopping/items');
+    const d = await r.json();
+    if(d.error) throw new Error(d.detail || d.error);
+    renderShoppingItems(d.items || []);
+  }catch(e){
+    if(box) box.innerHTML = `<p style="color:var(--red);font-size:12px">❌ ${esc(e.message)}</p>`;
+  }
+  loadShoppingHome();
+  loadShoppingDigest();
+  loadShoppingStores();
+}
+
+function renderShoppingItems(items){
+  const box = document.getElementById('shopping-items');
+  if(!box) return;
+  if(!items.length){
+    box.innerHTML = '<p style="color:var(--text2);font-size:12px">'
+      + 'Noch keine Artikel. Oben einen hinzufügen.</p>';
+    return;
+  }
+  shoppingNames = Object.fromEntries(items.map(it=>[it.id, it.name]));
+  box.innerHTML = items.map(it=>{
+    const best = it.best, bestU = it.best_unit;
+    // Grundpreis dazu: 1,79 € für 250 g ist teurer als 2,49 € für 400 g.
+    const grund = best && best.unit_price_text
+      ? ` <span style="color:var(--text2)">· ${esc(best.unit_price_text)}</span>` : '';
+    // Ist ein anderes Produkt pro kg günstiger, ist das die eigentliche Info.
+    const hinweis = (bestU && best && bestU.product_id !== best.product_id
+                     && bestU.unit_price_text)
+      ? `<div style="font-size:11px;color:var(--green)">💡 pro ${esc(bestU.unit_label)}`
+        + ` günstiger: ${esc(bestU.unit_price_text)} — ${esc(bestU.retailer||'')}`
+        + ` (${esc(shopEuro(bestU.price))}${bestU.size_text ? ' / '+esc(bestU.size_text) : ''})</div>`
+      : '';
+    const preis = best
+      ? `<span style="font-size:16px;font-weight:600">${esc(shopEuro(best.price))}</span>${grund}`
+        + ` <span style="color:var(--text2)">bei ${esc(best.retailer||'?')}</span>`
+        + `<div style="font-size:11px;color:var(--text2)">${esc(best.title||'')}`
+        + `${best.size_text ? ' · '+esc(best.size_text) : ''}</div>${hinweis}`
+      : '<span style="color:var(--text2);font-size:12px">noch kein Preis erfasst</span>';
+    const badge = it.is_drop
+      ? '<span class="badge badge-green">📉 günstig</span>'
+      : (it.trend==='up' ? '<span class="badge">↑</span>' : '');
+    const details = [it.qty, it.max_price ? 'max. '+shopEuro(it.max_price) : '']
+      .filter(Boolean).join(' · ');
+    // Zeigt, wie die Quelle den Begriff einordnet, plus Schalter für die
+    // ganze Kategorie. Antwort auf Gattungsnamen: "Tempo" findet nur Tempo,
+    // "Toilettenpapier" auch Zewa, Hakle und Eigenmarken.
+    const kat = it.category
+      ? `<div style="font-size:11px;margin-top:4px">
+           <span style="color:var(--text2)">Kategorie: ${esc(it.category)}</span>
+           <button class="btn btn-ghost" style="padding:1px 6px;font-size:10px;margin-left:6px"
+             onclick="shoppingToggleCategory(${it.id}, ${it.track_category ? 'false' : 'true'})"
+             title="${it.track_category
+               ? 'Zurück auf den Artikelnamen als Suchbegriff'
+               : 'Statt nur des Namens die ganze Kategorie verfolgen – findet auch andere Marken'}">
+             ${it.track_category ? '✓ ganze Kategorie' : 'ganze Kategorie'}</button>
+         </div>` : '';
+    const erledigt = it.is_bought
+      ? ' <span class="badge">erledigt</span>' : '';
+    return `<div class="card" style="padding:14px;margin-bottom:12px${
+        it.is_bought ? ';opacity:.6' : ''}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+        <div style="flex:1 1 200px">
+          <div style="font-weight:600">${esc(it.name)} ${badge}${erledigt}</div>
+          ${details ? `<div style="font-size:11px;color:var(--text2)">${esc(details)}</div>` : ''}
+          ${kat}
+          <div style="margin-top:6px">${preis}</div>
+        </div>
+        <div style="flex:1 1 220px;min-width:180px">
+          <canvas id="spark-${it.id}" height="60"></canvas>
+          <div id="spark-info-${it.id}" style="font-size:11px;color:var(--text2);
+               text-align:right;min-height:14px"></div>
+          <div style="font-size:11px;color:var(--text2);text-align:right">
+            ${esc(it.status||'')} · ${it.points||0} Messwerte</div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:flex-start">
+          <button class="btn ${it.is_bought?'btn-yellow':'btn-green'}"
+            onclick="shoppingBought(${it.id})"
+            title="${it.is_bought ? 'Wieder auf die Liste setzen'
+                    : 'Abhaken – ruht eine Weile, Preisbeobachtung läuft weiter'}"
+            >${it.is_bought ? '↩' : '✓'}</button>
+          <button class="btn btn-ghost" onclick="shoppingTestItem(${it.id},this)">🔍</button>
+          <button class="btn btn-red" onclick="shoppingDel(${it.id})">✕</button>
+        </div>
+      </div>
+      <div id="shopping-item-test-${it.id}" style="font-size:11px;margin-top:8px"></div>
+    </div>`;
+  }).join('');
+  items.forEach(it=>renderSparkline(it.id));
+}
+
+// Sparkline der Preisreihe. Bewusst ein eigener Zeichner statt
+// renderMetricChart: Preise brauchen eine Euro-Beschriftung und dürfen
+// nicht auf 1 Nachkommastelle gerundet werden.
+async function renderSparkline(itemId){
+  try{
+    const r = await authFetch(`/api/shopping/items/${itemId}/history?days=90`);
+    const d = await r.json();
+    const pts = d.data || [];
+    const canvas = document.getElementById(`spark-${itemId}`);
+    if(!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width = canvas.offsetWidth || 220;
+    const H = canvas.height = 60;
+    ctx.clearRect(0,0,W,H);
+
+    // Canvas kann keine CSS-Variablen – feste Hex-Werte.
+    if(pts.length < 2){
+      ctx.fillStyle = '#8890b0'; ctx.font = '11px Arial';
+      ctx.fillText(pts.length ? 'ein Messwert – Verlauf ab morgen' : 'noch keine Daten', 4, H/2);
+      return;
+    }
+    const vals = pts.map(p=>p.value);
+    const minV = Math.min(...vals), maxV = Math.max(...vals);
+    const range = (maxV - minV) || 1;
+    const x = i => (i/(pts.length-1))*(W-4)+2;
+    const y = v => H - ((v-minV)/range*(H-16)+8);
+
+    ctx.beginPath();
+    ctx.strokeStyle = vals[vals.length-1] < vals[0] ? '#10b981' : '#4f8ef7';
+    ctx.lineWidth = 2;
+    pts.forEach((p,i)=> i===0 ? ctx.moveTo(x(i),y(p.value)) : ctx.lineTo(x(i),y(p.value)));
+    ctx.stroke();
+    ctx.lineTo(W,H); ctx.lineTo(0,H); ctx.closePath();
+    ctx.fillStyle = (vals[vals.length-1] < vals[0] ? '#10b981' : '#4f8ef7')+'22';
+    ctx.fill();
+
+    ctx.fillStyle = '#8890b0'; ctx.font = '10px Arial';
+    ctx.fillText(minV.toFixed(2)+'€', 4, H-2);
+    ctx.fillText(maxV.toFixed(2)+'€', 4, 10);
+
+    // Tooltip: an welchem Tag war es wo am günstigsten?
+    const info = document.getElementById(`spark-info-${itemId}`);
+    canvas.style.cursor = 'crosshair';
+    canvas.onmousemove = ev => {
+      const rect = canvas.getBoundingClientRect();
+      const rel = (ev.clientX - rect.left) / rect.width;
+      const i = Math.max(0, Math.min(pts.length-1, Math.round(rel*(pts.length-1))));
+      const p = pts[i];
+      const tag = new Date(p.ts*1000).toLocaleDateString('de-DE',
+                    {day:'2-digit',month:'2-digit'});
+      if(info) info.textContent = `${tag}: ${shopEuro(p.value)}`
+        + (p.retailer ? ` bei ${p.retailer}` : '')
+        + (p.unit_price_text ? ` (${p.unit_price_text})` : '');
+    };
+    canvas.onmouseleave = () => { if(info) info.textContent = _sparkFuss(d); };
+    if(info) info.textContent = _sparkFuss(d);
+  }catch(e){console.debug('Sparkline:',itemId,e);}
+}
+
+// Fußzeile unter der Sparkline: wer war am häufigsten der Günstigste?
+function _sparkFuss(d){
+  const r = (d.retailers||[])[0];
+  if(!r) return '';
+  const tage = (d.data||[]).length;
+  return r.days === tage
+    ? `durchgehend am günstigsten bei ${r.retailer}`
+    : `am häufigsten günstigsten bei ${r.retailer} (${r.days}/${tage} Tage)`;
+}
+
+async function shoppingAdd(){
+  const name = document.getElementById('shopping-name').value.trim();
+  if(!name){ showToast('Kein Name angegeben'); return; }
+  const body = {
+    name,
+    qty: document.getElementById('shopping-qty').value.trim(),
+    max_price: document.getElementById('shopping-max').value || null,
+  };
+  try{
+    const r = await authFetch('/api/shopping/items', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(body),
+    });
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.detail || ('HTTP '+r.status));
+    showToast(`"${d.name}" hinzugefügt`,'ok');
+    ['shopping-name','shopping-qty','shopping-max'].forEach(id=>{
+      document.getElementById(id).value = '';
+    });
+    document.getElementById('shopping-test-result').innerHTML = '';
+    loadShopping();
+  }catch(e){ showToast(e.message); }
+}
+
+async function shoppingDel(id){
+  const name = shoppingNames[id] || 'Artikel';
+  if(!confirm(`"${name}" von der Einkaufsliste entfernen?`)) return;
+  try{
+    const r = await authFetch(`/api/shopping/items/${id}`, {method:'DELETE'});
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.detail || ('HTTP '+r.status));
+    showToast(`"${name}" entfernt`,'ok');
+    loadShopping();
+  }catch(e){ showToast(e.message); }
+}
+
+// cron zählt 0=Sonntag; die Anzeige beginnt bei Montag.
+const DIGEST_TAGE = [['1','Mo'],['2','Di'],['3','Mi'],['4','Do'],['5','Fr'],
+                     ['6','Sa'],['0','So']];
+
+async function loadShoppingDigest(){
+  const box = document.getElementById('digest-tage');
+  if(box && !box.children.length){
+    box.innerHTML = DIGEST_TAGE.map(([w,l])=>
+      `<label style="display:flex;align-items:center;gap:4px">
+         <input type="checkbox" class="digest-tag" value="${w}"> ${l}</label>`).join('');
+  }
+  try{
+    const r = await authFetch('/api/shopping/digest');
+    const d = await r.json();
+    if(d.error) return;
+    document.getElementById('digest-enabled').checked = !!d.enabled;
+    document.getElementById('digest-zeit').value = d.time || '07:00';
+    const aktiv = new Set(String(d.days||'').split(','));
+    document.querySelectorAll('.digest-tag').forEach(c=>{ c.checked = aktiv.has(c.value); });
+    const res = document.getElementById('digest-result');
+    if(res && d.enabled && d.agent_exists){
+      res.innerHTML = `<span style="color:var(--text2)">aktiv als `
+        + `<code>${esc(d.agent)}</code>${d.last_run ? ' · zuletzt '+esc(d.last_run) : ''}</span>`;
+    }
+  }catch(e){ console.debug('Digest:',e); }
+}
+
+async function shoppingDigestSave(){
+  const tage = [...document.querySelectorAll('.digest-tag:checked')].map(c=>c.value);
+  const body = {
+    enabled: document.getElementById('digest-enabled').checked,
+    days: tage.join(','),
+    time: document.getElementById('digest-zeit').value || '07:00',
+  };
+  const btn = document.getElementById('digest-save-btn');
+  const res = document.getElementById('digest-result');
+  if(btn) btn.disabled = true;
+  try{
+    const r = await authFetch('/api/shopping/digest', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(body),
+    });
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.detail || ('HTTP '+r.status));
+    res.innerHTML = d.enabled
+      ? `<span style="color:var(--green)">✅ Aktiv — ${esc(d.days
+          .split(',').map(w=>(DIGEST_TAGE.find(t=>t[0]===w)||[,w])[1]).join(', '))}`
+        + ` um ${esc(d.time)}</span>`
+      : '<span style="color:var(--text2)">Zusammenfassung ausgeschaltet</span>';
+    showToast('Zeitplan gespeichert','ok');
+  }catch(e){
+    res.innerHTML = `<span style="color:var(--red)">❌ ${esc(e.message)}</span>`;
+  }finally{ if(btn) btn.disabled = false; }
+}
+
+async function shoppingBought(id){
+  try{
+    const r = await authFetch(`/api/shopping/items/${id}/bought`, {
+      method:'POST', headers:{'Content-Type':'application/json'}, body:'{}',
+    });
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.detail || ('HTTP '+r.status));
+    showToast(d.is_bought
+      ? `"${d.name}" abgehakt — Preisbeobachtung läuft weiter`
+      : `"${d.name}" wieder auf der Liste`, 'ok');
+    loadShopping();
+  }catch(e){ showToast(e.message); }
+}
+
+async function shoppingToggleCategory(id, track){
+  try{
+    const r = await authFetch(`/api/shopping/items/${id}/category`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({track_category: track}),
+    });
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.detail || ('HTTP '+r.status));
+    showToast(d.track_category
+      ? `Verfolgt jetzt die Kategorie „${d.category}"`
+      : 'Verfolgt wieder den Artikelnamen', 'ok');
+    loadShopping();
+  }catch(e){ showToast(e.message); }
+}
+
+function renderShoppingTest(d, target){
+  const el = typeof target === 'string' ? document.getElementById(target) : target;
+  if(!el) return;
+  if(d.error){ el.innerHTML = `<span style="color:var(--red)">❌ ${esc(d.error)}</span>`; return; }
+  const hits = d.matches || [], out = d.rejected || [];
+  // Macht sichtbar, wie der Bot den Begriff einordnet – wichtig bei
+  // Gattungsnamen wie Tempo oder Zewa.
+  let html = d.category
+    ? `<div style="color:var(--text2);margin-bottom:4px">Kategorie: <b>${esc(d.category)}</b></div>`
+    : '';
+  if(hits.length){
+    html += `<div style="color:var(--green)">✅ ${hits.length} passende Treffer</div>`
+      + hits.slice(0,5).map(o=>
+        `<div style="color:var(--text2)">${esc(shopEuro(o.price))}`
+        + (o.unit_price_text ? ` <span style="opacity:.8">(${esc(o.unit_price_text)})</span>` : '')
+        + ` — ${esc(o.retailer||'?')}: ${esc(o.title||'')}</div>`).join('');
+  }else{
+    html += '<div style="color:var(--yellow)">⚠️ Keine passenden Treffer. '
+      + 'Tippfehler? Zusammengesetzte Wörter finden oft nichts – '
+      + '„Geschirrspül" statt „Spülmaschinentabs".</div>';
+  }
+  if(out.length){
+    html += `<div style="margin-top:6px;color:var(--text2)">`
+      + `Als unpassend aussortiert (${out.length}): `
+      + out.slice(0,3).map(o=>esc(o.title||'')).join(', ') + '</div>';
+  }
+  el.innerHTML = html;
+}
+
+async function shoppingTest(){
+  const query = document.getElementById('shopping-name').value.trim();
+  if(!query){ showToast('Erst einen Namen eingeben'); return; }
+  const btn = document.getElementById('shopping-test-btn');
+  const box = document.getElementById('shopping-test-result');
+  if(btn) btn.disabled = true;
+  if(box) box.innerHTML = '<span style="color:var(--text2)">🔍 Suche…</span>';
+  try{
+    const r = await authFetch('/api/shopping/test', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({query}),
+    });
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.detail || ('HTTP '+r.status));
+    renderShoppingTest(d, box);
+  }catch(e){
+    if(box) box.innerHTML = `<span style="color:var(--red)">❌ ${esc(e.message)}</span>`;
+  }finally{ if(btn) btn.disabled = false; }
+}
+
+async function shoppingTestItem(id, btn){
+  const box = document.getElementById(`shopping-item-test-${id}`);
+  if(btn) btn.disabled = true;
+  if(box) box.innerHTML = '<span style="color:var(--text2)">🔍 Suche…</span>';
+  try{
+    const r = await authFetch(`/api/shopping/items/${id}/test`, {method:'POST'});
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.detail || ('HTTP '+r.status));
+    renderShoppingTest(d, box);
+  }catch(e){
+    if(box) box.innerHTML = `<span style="color:var(--red)">❌ ${esc(e.message)}</span>`;
+  }finally{ if(btn) btn.disabled = false; }
+}
+
+async function shoppingSample(){
+  const btn = document.getElementById('shopping-sample-btn');
+  const status = document.getElementById('shopping-sample-status');
+  if(btn) btn.disabled = true;
+  if(status) status.textContent = '⏱ Sammellauf gestartet…';
+  try{
+    const r = await authFetch('/api/shopping/sample', {method:'POST'});
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.detail || ('HTTP '+r.status));
+    if(status) status.textContent = '✅ läuft im Hintergrund – gleich neu laden';
+  }catch(e){
+    if(status) status.textContent = `❌ ${e.message}`;
+  }finally{ if(btn) btn.disabled = false; }
+}
+
+async function shoppingBasket(){
+  const btn = document.getElementById('shopping-basket-btn');
+  const box = document.getElementById('shopping-basket');
+  if(btn) btn.disabled = true;
+  if(box) box.innerHTML = '<div class="card" style="padding:14px;color:var(--text2);'
+    + 'font-size:12px">🧮 Vergleiche alle Läden… (sucht live, dauert einen Moment)</div>';
+  try{
+    const r = await authFetch('/api/shopping/basket', {method:'POST'});
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.detail || ('HTTP '+r.status));
+    if(d.error){ box.innerHTML = `<div class="card" style="padding:14px;color:var(--yellow);`
+      + `font-size:12px">${esc(d.error)}</div>`; return; }
+    renderBasket(d);
+  }catch(e){
+    if(box) box.innerHTML = `<div class="card" style="padding:14px;color:var(--red);`
+      + `font-size:12px">❌ ${esc(e.message)}</div>`;
+  }finally{ if(btn) btn.disabled = false; }
+}
+
+function renderBasket(d){
+  const box = document.getElementById('shopping-basket');
+  if(!box) return;
+  // Nenner sind die Artikel, die es überhaupt irgendwo gibt – sonst steht ein
+  // Laden, der alles Verfügbare führt, als "3 von 4" da.
+  const n = d.comparable || 0;
+  const best = d.best_single;
+
+  // Abdeckung zuerst: ein Laden mit 3 von 5 Artikeln ist nicht "billiger".
+  const zeilen = (d.stores||[]).slice(0,8).map(s=>{
+    const km = s.distance_km != null ? `${s.distance_km.toFixed(1)} km` : '—';
+    // Ohne diesen Hinweis wirkt die Summe wie reine Aktionsware – dabei
+    // steckt der regulär mitgekaufte Rest mit drin.
+    let geschaetzt = '';
+    if(s.estimated_count){
+      const namen = (s.estimated_items||[]).map(t=>t.item_name).join(', ');
+      geschaetzt = `<div style="font-size:11px;color:var(--text2)">`
+        + `inkl. ${s.estimated_count} Artikel zum geschätzten Normalpreis`
+        + (namen ? ` (${esc(namen)})` : '') + `</div>`;
+    }
+    const fehlt = s.missing && s.missing.length
+      ? `<div style="font-size:11px;color:var(--yellow)">⚠️ nicht kalkulierbar: `
+        + `${esc(s.missing.join(', '))}</div>` : '';
+    const marke = (best && s.retailer_key === best.retailer_key)
+      ? ' <span class="badge badge-green">bester Einzel-Einkauf</span>' : '';
+    return `<tr>
+      <td style="padding:5px 10px 5px 0;font-weight:600;white-space:nowrap">${esc(shopEuro(s.total_full))}</td>
+      <td style="padding:5px 10px 5px 0">${esc(s.retailer)}${marke}${geschaetzt}${fehlt}</td>
+      <td style="padding:5px 10px 5px 0;color:${s.complete?'var(--text2)':'var(--yellow)'}">
+        ${s.covered}/${n}</td>
+      <td style="padding:5px 0;color:var(--text2);white-space:nowrap">${esc(km)}</td>
+    </tr>`;
+  }).join('');
+
+  let fazit = '';
+  if(d.optimum_stores > 1){
+    const spart = d.savings > 0
+      ? `<span style="color:var(--green)">spart ${esc(shopEuro(d.savings))}</span>`
+        + ` gegenüber ${esc(best ? best.retailer : '')}`
+      : (best && best.covered === n
+          ? `<span style="color:var(--text2)">${esc(best.retailer)} allein ist genauso günstig</span>`
+          : '<span style="color:var(--text2)">nicht direkt vergleichbar (andere Abdeckung)</span>');
+    fazit = `<div style="margin-top:12px;font-size:12px">`
+      + `Alles einzeln beim Günstigsten: <b>${esc(shopEuro(d.optimum_total))}</b>`
+      + ` <span style="color:var(--text2)">(${d.optimum_stores} Läden)</span> — ${spart}</div>`;
+  }
+  const hinweis = d.hinweis
+    ? `<div style="margin-top:8px;font-size:11px;color:var(--yellow)">⚠️ ${esc(d.hinweis)}</div>` : '';
+  const fehlend = (d.ohne_angebot||[]).length
+    ? `<div style="margin-top:8px;font-size:11px;color:var(--text2)">`
+      + `Ohne Angebot: ${esc(d.ohne_angebot.join(', '))}</div>` : '';
+
+  box.innerHTML = `<div class="card" style="padding:16px">
+    <div class="section-title" style="margin-bottom:8px">🧮 Warenkorb
+      (${n} von ${d.item_count} Artikeln im Angebot)</div>
+    <table style="width:100%;font-size:12px;border-collapse:collapse">${zeilen}</table>
+    ${fazit}${hinweis}${fehlend}</div>`;
+}
+
+async function loadShoppingHome(){
+  try{
+    const r = await authFetch('/api/shopping/home');
+    const d = await r.json();
+    if(d.error) return;
+    const set=(id,v)=>{const el=document.getElementById(id); if(el&&v!=null) el.value=v;};
+    set('home-street', d.street); set('home-nr', d.house_number);
+    set('home-zip', d.zip_code);  set('home-city', d.city);
+    set('home-radius', d.radius_km);
+    // Ohne Adresse das Formular gleich aufklappen – sonst sucht man es.
+    const box = document.getElementById('shopping-home-box');
+    if(box && !d.configured) box.open = true;
+    if(d.coords_override){
+      const res = document.getElementById('home-result');
+      if(res) res.innerHTML = '<span style="color:var(--yellow)">⚠️ In der config.toml '
+        + 'sind feste Koordinaten gesetzt (home_latitude/home_longitude). '
+        + 'Die haben Vorrang – eine hier gespeicherte Adresse bleibt wirkungslos, '
+        + 'bis sie entfernt sind.</span>';
+    }
+  }catch(e){ console.debug('Home:',e); }
+}
+
+async function shoppingHomeSave(){
+  const body = {
+    street:       document.getElementById('home-street').value.trim(),
+    house_number: document.getElementById('home-nr').value.trim(),
+    zip_code:     document.getElementById('home-zip').value.trim(),
+    city:         document.getElementById('home-city').value.trim(),
+    radius_km:    document.getElementById('home-radius').value || null,
+  };
+  const btn = document.getElementById('home-save-btn');
+  const res = document.getElementById('home-result');
+  if(btn) btn.disabled = true;
+  if(res) res.innerHTML = '<span style="color:var(--text2)">📍 Adresse wird geprüft…</span>';
+  try{
+    const r = await authFetch('/api/shopping/home', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(body),
+    });
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.detail || ('HTTP '+r.status));
+
+    if(d.exact){
+      res.innerHTML = '<span style="color:var(--green)">✅ Gespeichert, Hausnummer gefunden.'
+        + ' Die Entfernungen stimmen.</span>';
+    }else if(d.resolved){
+      // Kein Erfolg im eigentlichen Sinn: der Umkreis liegt jetzt um einen
+      // Strassen- oder Ortsmittelpunkt.
+      res.innerHTML = `<span style="color:var(--yellow)">⚠️ Gespeichert, aber nur ungenau `
+        + `aufgelöst (${esc(d.precision||'')}).<br>${esc(d.warning||'')}<br>`
+        + 'Notfalls <code>home_latitude</code>/<code>home_longitude</code> in der '
+        + 'config.toml setzen – die haben Vorrang.</span>';
+    }else{
+      res.innerHTML = `<span style="color:var(--red)">❌ ${esc(d.warning||'Nicht gefunden')}</span>`;
+    }
+    showToast('Wohnort gespeichert','ok');
+    loadShopping();
+  }catch(e){
+    if(res) res.innerHTML = `<span style="color:var(--red)">❌ ${esc(e.message)}</span>`;
+  }finally{ if(btn) btn.disabled = false; }
+}
+
+async function loadShoppingStores(){
+  const box = document.getElementById('shopping-stores');
+  const info = document.getElementById('shopping-location');
+  try{
+    const r = await authFetch('/api/shopping/stores');
+    const d = await r.json();
+    if(info){
+      if(d.configured === false){
+        info.innerHTML = '📍 <span style="color:var(--yellow)">Kein Wohnort hinterlegt.</span> '
+          + 'Unten unter „Wohnort festlegen" eintragen – ohne Adresse gibt es '
+          + 'keine Umkreissuche.';
+      }else if(d.error){
+        info.innerHTML = `<span style="color:var(--red)">❌ ${esc(d.error)}</span>`;
+      }else{
+        info.innerHTML = `📍 ${d.shops.length} Märkte im Umkreis von ${esc(String(d.radius_km))} km`
+          + (d.exact ? ' <span style="color:var(--green)">· Adresse exakt</span>'
+                     : ` <span style="color:var(--yellow)">· ${esc(d.warning||d.precision||'')}</span>`);
+      }
+    }
+    if(!box) return;
+    const shops = d.shops || [];
+    box.innerHTML = shops.length
+      ? shops.slice(0,40).map(s=>
+          `<div style="font-size:12px;color:var(--text2)">`
+          + `${esc(s.distance_km.toFixed(1))} km — ${esc(s.retailer||s.name)}`
+          + (s.street ? ` <span style="opacity:.7">${esc(s.street)} ${esc(s.housenumber||'')}</span>` : '')
+          + `</div>`).join('')
+      : '<p style="font-size:12px;color:var(--text2)">Keine Märkte gefunden.</p>';
+  }catch(e){ console.debug('Stores:',e); }
+}
+
+async function renderMultiChart(metrics, canvasId, since){
+  const colors = ['#4f8ef7','#10b981'];
+  const canvas = document.getElementById(canvasId);
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width = canvas.offsetWidth;
+  const H = canvas.height = 80;
+  ctx.clearRect(0,0,W,H);
+
+  for(let mi=0; mi<metrics.length; mi++){
+    try{
+      const res = Math.max(60, Math.floor(since/100));
+      const r = await authFetch(`/api/metrics/chart/${metrics[mi]}?since=${since}&resolution=${res}`);
+      const d = await r.json();
+      const pts = (d.data||[]).reverse();
+      if(!pts.length) continue;
+      ctx.beginPath();
+      ctx.strokeStyle = colors[mi];
+      ctx.lineWidth = 1.5;
+      pts.forEach((p,i)=>{
+        const x=(i/(pts.length-1))*W;
+        const y=H-((p.value/100)*(H-10)+5);
+        i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+      });
+      ctx.stroke();
+    }catch(e){}
+  }
+  // Legend
+  ctx.font='10px Arial';
+  metrics.forEach((m,i)=>{
+    ctx.fillStyle=colors[i];
+    ctx.fillRect(W-100+i*50,4,10,10);
+    ctx.fillStyle='#8890b0'; // Canvas kann keine CSS-Variablen
+    ctx.fillText(m.replace('_percent',''),W-86+i*50,13);
+  });
+}
+
+// ── LLM-Backends ──────────────────────────────────────────────────
+async function loadLLM(){
+  const box=document.getElementById('llm-table'),sum=document.getElementById('llm-summary');
+  try{
+    const [mr,hr]=await Promise.all([authFetch('/api/mode'),authFetch('/api/llm/health')]);
+    if(!mr.ok)throw new Error('HTTP '+mr.status);
+    const mode=await mr.json();
+    const health=hr.ok?await hr.json():{available:false};
+    const backends=mode.backends||[];
+    const hb=(health.backends)||{};
+    const nEn=backends.filter(b=>b.enabled).length;
+    const nAuto=backends.filter(b=>(b.name||'').startsWith('auto-')).length;
+    sum.textContent=`${backends.length} Backends · ${nEn} enabled · ${nAuto} auto-discovered`
+      +(health.available?'':` · Monitor: ${esc(health.message||'offline')}`);
+    if(!backends.length){box.innerHTML='<div style="color:var(--text2)">Keine Backends registriert.</div>';return;}
+    box.innerHTML=`<div class="card" style="padding:0;overflow-x:auto"><table class="data-table">
+      <thead><tr><th>Backend</th><th>Provider</th><th>Model</th><th>Tags</th><th>Prio</th>
+      <th>Status</th><th>Calls</th><th>Fehler</th><th>Ø ms</th><th>Monitor</th></tr></thead>
+      <tbody>${backends.map(b=>{
+        const h=hb[b.name]||{};
+        const mon=[
+          h.rate_limited?`⏳ rate-limited${h.rate_limited_minutes?' '+h.rate_limited_minutes+'m':''}`:'',
+          h.is_tpd_limited?'📅 TPD-Limit':'',
+          h.failures?`${h.failures}× fail`:'',
+          h.last_error?esc(String(h.last_error).slice(0,60)):'',
+        ].filter(x=>x).join(' · ')||'–';
+        return `<tr>
+          <td>${esc(b.name)}${(b.name||'').startsWith('auto-')?' <span class="badge badge-yellow">AUTO</span>':''}</td>
+          <td style="color:var(--text2)">${esc(b.provider||'')}</td>
+          <td style="color:var(--text2)">${esc(b.model||'')}</td>
+          <td style="color:var(--text2)">${esc((b.tags||[]).join(', '))}</td>
+          <td>${b.priority??''}</td>
+          <td>${b.enabled?'<span class="badge badge-green">ON</span>':'<span class="badge badge-gray">OFF</span>'}${b.degraded?' <span class="badge badge-red">DEGRADED</span>':''}</td>
+          <td>${b.calls??0}</td>
+          <td>${b.errors??0}</td>
+          <td>${b.avg_ms??'–'}</td>
+          <td style="color:var(--text2)">${mon}</td>
+        </tr>`;
+      }).join('')}</tbody></table></div>`;
+  }catch(e){
+    box.innerHTML=`<div style="color:var(--red)">Fehler: ${esc(String(e))}</div>`;
+  }
+}
+
+// ── Kamera ────────────────────────────────────────────────────────
+async function loadCameraList(){
+  try{
+    const r = await authFetch('/api/camera/list');
+    const d = await r.json();
+    const box = document.getElementById('camera-list-box');
+    if(!box) return;
+    if(!d.cameras?.length){
+      box.innerHTML='<p style="color:var(--text2);font-size:12px">Keine Kamera gefunden.<br>Pi Camera: <code>sudo apt install libcamera-apps</code></p>';
+    } else {
+      box.innerHTML = '<div style="font-size:12px;color:var(--text2);margin-bottom:8px">Verfügbare Kameras:</div>' +
+        d.cameras.map(c=>
+          `<div class="card" style="padding:10px;margin-bottom:8px;font-size:12px">
+            <b>${c.name}</b> &nbsp; ${c.driver} &nbsp; ${c.resolution[0]}×${c.resolution[1]}
+          </div>`
+        ).join('');
+    }
+  }catch(e){console.warn('Kamera-Liste Fehler:',e);}
+}
+
+async function takeSnapshot(){
+  const btn = document.getElementById('snapshot-btn');
+  const status = document.getElementById('snapshot-status');
+  if(btn) btn.disabled=true;
+  if(status) status.textContent='📸 Aufnehmen…';
+  try{
+    const r = await authFetch('/api/camera/snapshot', {method:'POST'});
+    if(!r.ok) throw new Error(`HTTP ${r.status}`);
+    const d = await r.json();
+    if(status) status.textContent=`✅ ${d.filename} (${d.size_kb} KB)`;
+    showSnapshotImage(d.filename, d.size_kb);
+  }catch(e){
+    if(status) status.textContent=`❌ ${e.message}`;
+  }finally{
+    if(btn) btn.disabled=false;
+  }
+}
+
+async function describeSnapshot(){
+  const status = document.getElementById('snapshot-status');
+  if(status) status.textContent='📸 Foto aufnehmen + Analyse…';
+  try{
+    const r = await authFetch('/api/camera/snapshot', {method:'POST'});
+    const d = await r.json();
+    showSnapshotImage(d.filename, d.size_kb);
+    if(status) status.textContent='🔍 KI analysiert Bild…';
+    // Sende ans Chat-Interface für Vision-Analyse
+    const chatMsg = document.getElementById('chat-input');
+    if(chatMsg){
+      chatMsg.value = `Analysiere das gerade aufgenommene Foto: ${d.filename}`;
+      showPanel('chat', document.querySelector('.tab:last-child'));
+      sendMessage();
+    }
+  }catch(e){
+    if(status) status.textContent=`❌ ${e.message}`;
+  }
+}
+
+function showSnapshotImage(filename, size_kb){
+  const result = document.getElementById('snapshot-result');
+  const img = document.getElementById('snapshot-img');
+  const info = document.getElementById('snapshot-info');
+  if(!result||!img) return;
+  result.style.display='block';
+  img.src = `/api/camera/image/${filename}?token=${window.PICLAW_TOKEN||''}`;
+  if(info) info.textContent = `${filename} · ${size_kb} KB · ${new Date().toLocaleTimeString()}`;
+}
+
+// ── Init ──────────────────────────────────────────────────────────
+connectWS();
+refreshStats();refreshServices();refreshMode();refreshMemoryStats();refreshAgentSummary();
+loadWhoami();loadBackups();
+
+// Polling nur wenn Tab aktiv + erhöhte Intervalle für geringere CPU-Last
+let _polls = [];
+function startPolling() {
+  _polls.forEach(clearInterval);
+  _polls = [
+    setInterval(refreshStats,        15000),   // war 5s  → 15s
+    setInterval(refreshServices,     60000),   // war 20s → 60s
+    setInterval(refreshMode,         30000),   // war 10s → 30s
+    setInterval(refreshMemoryStats,  60000),   // war 30s → 60s
+    setInterval(refreshAgentSummary, 45000),   // war 15s → 45s
+  ];
+}
+function stopPolling() {
+  _polls.forEach(clearInterval);
+  _polls = [];
+}
+// Tab-Sichtbarkeit: polling pausieren wenn Tab im Hintergrund
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    stopPolling();
+  } else {
+    refreshStats();refreshMode();
+    startPolling();
+  }
+});
+startPolling();
+</script>
+</body>
+</html>
