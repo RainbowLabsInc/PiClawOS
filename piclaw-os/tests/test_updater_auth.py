@@ -109,3 +109,37 @@ def test_git_env_forces_english_and_no_prompt():
     # ohne TTY bei 401-Antworten.
     assert "LC_ALL=C" in _GIT_ENV
     assert "GIT_TERMINAL_PROMPT=0" in _GIT_ENV
+
+
+# ── repo_url-Standardwert ────────────────────────────────────────────────
+
+_REPO = "https://github.com/RainbowLabsInc/PiClawOS"
+
+
+def _load_with_updater(tmp_path, monkeypatch, body: str):
+    from piclaw import config
+
+    cfg_file = tmp_path / "config.toml"
+    cfg_file.write_text(f"[updater]\n{body}\n")
+    monkeypatch.setattr(config, "CONFIG_FILE", cfg_file)
+    monkeypatch.setattr(config, "ensure_dirs", lambda: None)
+    return config.load().updater
+
+
+def test_repo_url_defaults_to_own_repo(tmp_path, monkeypatch):
+    # Die Installer schreiben [updater] ohne repo_url
+    updater_cfg = _load_with_updater(tmp_path, monkeypatch, "auto_check = true")
+    assert updater_cfg.repo_url == _REPO
+
+
+def test_saved_old_default_repo_url_is_corrected(tmp_path, monkeypatch):
+    updater_cfg = _load_with_updater(
+        tmp_path, monkeypatch, 'repo_url = "https://github.com/piclaw/piclaw"'
+    )
+    assert updater_cfg.repo_url == _REPO
+
+
+def test_custom_repo_url_is_kept(tmp_path, monkeypatch):
+    fork = "https://github.com/example/fork.git"
+    updater_cfg = _load_with_updater(tmp_path, monkeypatch, f'repo_url = "{fork}"')
+    assert updater_cfg.repo_url == fork

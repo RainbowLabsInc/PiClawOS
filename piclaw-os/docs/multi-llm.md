@@ -21,8 +21,8 @@ Eingehende Nachricht
 |---|---|---|---|---|
 | 10 | groq-actions | llama-3.3-70b-versatile | Groq | action, home_automation, query, german |
 | 9 | groq-fallback | kimi-k2-instruct | Groq | general, reasoning, analysis, coding |
-| 8 | nemotron-nvidia | llama-4-maverick-17b | NVIDIA NIM | general, reasoning, fast |
-| 7 | openai-default | llama-3.3-70b-instruct | NVIDIA NIM | general (Fallback) |
+| 8 | nemotron-nvidia | nemotron-3.5-lightning-30b-a3b | NVIDIA NIM | general, reasoning, fast |
+| 7 | openai-default | nemotron-3.5-super-vl-120b-a12b | NVIDIA NIM | general (Fallback) |
 | – | lokal | gemma-4-e2b-q4 | llama.cpp | letzter Fallback |
 
 Zusätzlich registrieren `llm_discover` und der Health Monitor dynamisch
@@ -88,12 +88,12 @@ Stündlicher Background-Check aller Backends. Automatische Selbstheilung:
 
 **Preferred-Liste je Provider** (in `health_monitor.py`):
 - Groq: llama-3.3-70b-versatile → llama-3.3-70b-specdec → llama-3.1-70b-versatile
-- NVIDIA NIM: llama-4-maverick → llama-4-scout → llama-3.3-70b → llama-3.1-70b
+- NVIDIA NIM: nemotron-3.5-super-vl-120b-a12b → nemotron-3.5-lightning-30b-a3b → nemotron-3-nano-omni-30b-a3b-reasoning
 
 **Telegram-Benachrichtigung bei Auto-Repair:**
 ```
 🔧 LLM Health Monitor – Auto-Repair
-✅ nemotron-nvidia: Modell ersetzt → meta/llama-4-maverick-17b-128e-instruct
+✅ nemotron-nvidia: Modell ersetzt → nvidia/nemotron-3.5-super-vl-120b-a12b
 ```
 
 ## HA-Shortcut (kein LLM)

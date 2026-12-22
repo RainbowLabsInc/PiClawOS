@@ -390,7 +390,7 @@ class LLMRegistry:
         nemotron = BackendConfig(
             name="nemotron-nvidia",
             provider="openai",
-            model="meta/llama-4-maverick-17b-128e-instruct",  # aktuelles Modell (Stand 2026-03)
+            model="nvidia/nemotron-3.5-lightning-30b-a3b",  # Stand 2026-12
             api_key=api_key,
             base_url="https://integrate.api.nvidia.com/v1",
             tags=["general", "reasoning", "fast", "summarization"],
@@ -398,14 +398,14 @@ class LLMRegistry:
             temperature=0.7,
             timeout=90,
             notes=(
-                "Llama 4 Maverick via NVIDIA NIM – "
+                "Nemotron 3.5 Lightning via NVIDIA NIM – "
                 "Redundanz-Backend wenn Groq nicht verfügbar. "
                 "Modell-ID anpassen: piclaw llm update nemotron-nvidia --model <model>"
             ),
         )
         self.add(nemotron)
         log.info(
-            "Registry: NVIDIA NIM Backend hinzugefügt (meta/llama-4-maverick-17b-128e-instruct)"
+            "Registry: NVIDIA NIM Backend hinzugefügt (%s)", nemotron.model
         )
         return True
 

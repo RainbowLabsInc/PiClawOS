@@ -62,7 +62,7 @@ _PROVIDER_SIGNUP_URLS = {
     "integrate.api.nvidia.com": (
         "https://build.nvidia.com",
         "NVIDIA_API_KEY",
-        "Kostenlos: 1000–5000 Credits/Tag, 100+ Modelle inkl. Nemotron-Ultra-253b, DeepSeek-V3.1",
+        "Kostenlos: 1000–5000 Credits/Tag, u. a. Nemotron 3.5",
     ),
     "api.cerebras.ai": (
         "https://cloud.cerebras.ai",
@@ -110,24 +110,21 @@ _FREE_TIER_MODELS = {
         # - qwen/qwen3-32b → nicht mehr im Catalog
     ],
     "integrate.api.nvidia.com": [
-        # NVIDIA NIM Free API: 40 RPM, 100+ Modelle
-        # Quelle: GET /v1/models, live gegengeprueft 23.08.2026.
-        # Jeder Eintrag hier wurde mit einem echten chat/completions-Call
-        # verifiziert - Katalog-Praesenz allein genuegt nicht:
-        # nvidia/llama-3.1-nemotron-ultra-253b-v1 steht im Katalog, liefert
-        # aber 404 "Function not found".
+        # NVIDIA NIM Free API: 40 RPM
+        # Quelle: GET /v1/models, Stand 21.12.2026. Alle drei Modelle
+        # antworten auf echte chat/completions-Calls - Katalog-Praesenz
+        # allein genuegt nicht (siehe nemotron-ultra-253b unten).
         # Reihenfolge = Auto-Repair-Praeferenz (erster Treffer gewinnt).
-        # ── Meta ──
-        "meta/llama-3.3-70b-instruct",
-        "meta/llama-3.1-70b-instruct",
-        "meta/llama-3.1-8b-instruct",
-        # ── Nemotron (NVIDIA) ──
-        "nvidia/llama-3.3-nemotron-super-49b-v1.5",
-        "nvidia/nemotron-3-super-120b-a12b",
-        "nvidia/nemotron-3-nano-30b-a3b",
+        # Bei Aenderungen auch _NIM_PREFERRED_MODELS in llm/api.py anpassen.
+        "nvidia/nemotron-3.5-super-vl-120b-a12b",
+        "nvidia/nemotron-3.5-lightning-30b-a3b",
         "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
-        # ── DeepSeek ──
-        "deepseek-ai/deepseek-v4-flash-0731",
+        # ── Entfernt: nicht mehr im Katalog (21.12.2026) ──
+        # - meta/llama-3.3-70b-instruct, meta/llama-3.1-70b-instruct,
+        #   meta/llama-3.1-8b-instruct
+        # - nvidia/llama-3.3-nemotron-super-49b-v1.5
+        # - nvidia/nemotron-3-super-120b-a12b, nvidia/nemotron-3-nano-30b-a3b
+        # - deepseek-ai/deepseek-v4-flash-0731
         # ── Entfernt: 410 Gone / End-of-Life (verifiziert 23.08.2026) ──
         # - meta/llama-4-maverick-17b-128e-instruct  → EOL, war das Modell
         #   von 'nemotron-nvidia' und hat es dauerhaft lahmgelegt
