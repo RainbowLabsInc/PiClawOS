@@ -83,7 +83,7 @@ MAX_SHOPS = 2000
 # für Fälle ohne addressdetails.
 EXACT_PRECISIONS = frozenset({"building", "house", "house_number", "address"})
 
-_GEOCODE_CACHE: dict[str, tuple[float, float] | None] = {}
+_GEOCODE_CACHE: dict[str, tuple[float, float]] = {}
 _rate_lock: dict[str, asyncio.Lock] = {}
 _last_call: dict[str, float] = {}
 
@@ -227,7 +227,8 @@ async def plz_to_coords(
     if key in _GEOCODE_CACHE:
         return _GEOCODE_CACHE[key]
     result = await nominatim_query(session, {"postalcode": plz, "country": country})
-    _GEOCODE_CACHE[key] = result
+    if result:  # Fehlschläge nicht cachen, sonst bleibt ein kurzer Ausfall dauerhaft
+        _GEOCODE_CACHE[key] = result
     return result
 
 
@@ -239,7 +240,8 @@ async def city_to_coords(
     if key in _GEOCODE_CACHE:
         return _GEOCODE_CACHE[key]
     result = await nominatim_query(session, {"city": city, "country": country_code.lower()})
-    _GEOCODE_CACHE[key] = result
+    if result:  # Fehlschläge nicht cachen, sonst bleibt ein kurzer Ausfall dauerhaft
+        _GEOCODE_CACHE[key] = result
     return result
 
 

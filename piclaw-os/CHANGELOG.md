@@ -3,6 +3,11 @@
 ## Unreleased – Debugging-Session – 2026-12-22 🐞
 
 ### Meldungen, die nie ankamen
+- **Troostwijk-Auktions-Monitor**: Die Website liefert die Auktionen in einer
+  neuen Struktur (`allAuctionsListing` statt `listData`), der Monitor fand
+  dadurch still nichts mehr. Unbekannte Strukturen stehen jetzt als Warnung im
+  Log. Monitore werten außerdem alle Auktionen aus statt nur der ersten 24, und
+  ein kurzer Ausfall der Ortssuche legt sie nicht mehr bis zum Neustart lahm.
 - **Home-Assistant-Alarme** (Rauch, Wasser, Alarm, Tür, Bewegung): Der Daemon
   übergab einen Callback mit falscher Signatur, jede Meldung endete im TypeError.
 - **Notfall-Netzabschaltung** rief den HA-Client mit unbekanntem Parameter auf
