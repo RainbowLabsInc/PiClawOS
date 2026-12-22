@@ -1043,6 +1043,36 @@ async def _search_troostwijk(
 # Städte-Schleife in _search_troostwijk_auctions feuerte vorher ungebremst.
 
 
+# Obergrenze für Monitore: alle Seiten auswerten, weil erst nach dem Abgleich mit
+# den gesehenen IDs feststeht, was neu ist (siehe marketplace_search).
+_TW_MONITOR_MAX_RESULTS = 1000
+
+
+def _tw_parse_auction_page(page_props: dict) -> tuple[list[dict], int] | None:
+    """Liest Auktionen und Gesamtzahl aus den pageProps von auctions.json.
+
+    Aktuell (seit Dezember 2026 beobachtet):
+        allAuctionsListing.initialPage.{items: [...], totalCount}
+    Früher:
+        listData (dict nach UUID oder Liste) + totalSize
+
+    None = keine der beiden Strukturen vorhanden, die Website hat sich geändert.
+    """
+    listing = page_props.get("allAuctionsListing")
+    initial_page = listing.get("initialPage") if isinstance(listing, dict) else None
+    if isinstance(initial_page, dict) and isinstance(initial_page.get("items"), list):
+        return initial_page["items"], initial_page.get("totalCount") or 0
+
+    if "listData" in page_props:
+        list_data = page_props["listData"] or []
+        if isinstance(list_data, dict):
+            list_data = list(list_data.values())
+        if isinstance(list_data, list):
+            return list_data, page_props.get("totalSize") or 0
+
+    return None
+
+
 async def _search_troostwijk_auctions(
     session: aiohttp.ClientSession,
     country: str = "de",
@@ -1074,6 +1104,7 @@ async def _search_troostwijk_auctions(
     country_lc = (country or "de").lower()
     results: list[dict] = []
     page = 1
+    fetched = 0  # Auktionen über alle Seiten, vor der Standort-Filterung
 
     # ── Radius-Modus: PLZ → Koordinaten auflösen ──────────────────────
     origin_coords: tuple[float, float] | None = None
@@ -1125,17 +1156,16 @@ async def _search_troostwijk_auctions(
             break
 
         page_props = data.get("pageProps", {})
-        list_data = page_props.get("listData") or {}
-        total = page_props.get("totalSize", 0)
-
-        # listData kann dict (keyed by UUID), list oder leer sein
-        if isinstance(list_data, dict):
-            auctions = list(list_data.values())
-        elif isinstance(list_data, list):
-            auctions = list_data
-        else:
-            log.warning("Troostwijk Auctions: unbekanntes listData-Format auf Seite %d: %s", page, type(list_data))
+        parsed = _tw_parse_auction_page(page_props)
+        if parsed is None:
+            log.warning(
+                "Troostwijk Auctions: unbekannte Antwortstruktur auf Seite %d – "
+                "Website geändert? pageProps: %s",
+                page, sorted(page_props),
+            )
             break
+        auctions, total = parsed
+        fetched += len(auctions)
 
         if not auctions:
             log.debug("Troostwijk Auctions: Keine Auktionen auf Seite %d (total=%d)", page, total)
@@ -1255,7 +1285,7 @@ async def _search_troostwijk_auctions(
         )
 
         # Letzte Seite oder genug Ergebnisse
-        if len(auctions) < 24 or (total and len(results) >= total):
+        if len(auctions) < 24 or (total and fetched >= total):
             break
         page += 1
 
@@ -1858,8 +1888,12 @@ async def marketplace_search(
                 _tw_plz = location.strip()
             elif location:
                 _tw_city = location
+            # Die Liste ist nach Enddatum sortiert, neue Auktionen stehen meist hinten.
+            # Im Monitor-Modus darf max_results deshalb nicht vor dem Seen-Abgleich
+            # kappen, sonst belegen bekannte Auktionen alle Plätze.
+            _tw_limit = max_results if notify_all else _TW_MONITOR_MAX_RESULTS
             tasks.append(_search_troostwijk_auctions(
-                session, country or "de", _tw_city, max_results,
+                session, country or "de", _tw_city, _tw_limit,
                 plz=_tw_plz, radius_km=radius_km,
             ))
         if "zoll_auktion" in platforms:
