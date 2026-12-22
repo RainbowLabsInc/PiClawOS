@@ -38,15 +38,12 @@ _KNOWN_PROVIDERS_BY_PREFIX = {
     ),
 }
 
-# Bevorzugte NIM-Modelle (in dieser Reihenfolge, erstes verfügbares wird genutzt)
+# Bevorzugte NIM-Modelle (in dieser Reihenfolge, erstes verfügbares wird genutzt).
+# Muss der NVIDIA-Liste in health_monitor._FREE_TIER_MODELS entsprechen.
 _NIM_PREFERRED_MODELS = [
-    "meta/llama-3.3-70b-instruct",          # bestes Tool Calling auf NIM
-    "mistralai/mistral-large-2-instruct",    # sehr gut, Tool Calling
-    "mistralai/mistral-large-3-675b-instruct-2512",
-    "meta/llama-4-maverick-17b-128e-instruct",  # Llama 4 Maverick (Stand 2026-03)
-    "meta/llama-3.1-70b-instruct",
-    "qwen/qwen2.5-7b-instruct",
-    "meta/llama-3.1-8b-instruct",           # kleinstes Fallback
+    "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
 ]
 
 

@@ -322,9 +322,27 @@ class TestEndOfLifeModel:
             "meta/llama-4-scout-17b-16e-instruct",
         ):
             assert retired not in nvidia, f"{retired} ist seit 07/2026 EOL (410)"
+        for retired in (
+            "meta/llama-3.3-70b-instruct",
+            "nvidia/nemotron-3-super-120b-a12b",
+            "nvidia/nemotron-3-nano-30b-a3b",
+        ):
+            assert retired not in nvidia, f"{retired} fehlt seit 12/2026 im Katalog"
         assert "nvidia/llama-3_1-nemotron-ultra-253b-v1" not in nvidia, (
             "Unterstrich-Schreibweise konnte nie gegen den Katalog matchen"
         )
+
+    def test_nvidia_defaults_match_whitelist(self, registry):
+        """Assistent und Standard-Backend dürfen kein Modell setzen, das der
+        Health Monitor nicht kennt."""
+        from piclaw.llm.api import _NIM_PREFERRED_MODELS
+        from piclaw.llm.health_monitor import _FREE_TIER_MODELS
+
+        nvidia = _FREE_TIER_MODELS["integrate.api.nvidia.com"]
+        assert _NIM_PREFERRED_MODELS == nvidia
+
+        registry._add_nemotron_backend("nvapi-test")
+        assert registry.get("nemotron-nvidia").model in nvidia
 
 
 # ── 5. Alarm-Schwelle ─────────────────────────────────────────────

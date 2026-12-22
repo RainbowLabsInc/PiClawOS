@@ -46,11 +46,16 @@
 - Anthropic: `tool_use`-Blöcke im Verlauf, gebündelte Tool-Ergebnisse,
   Wiederholung ohne `temperature`, wenn das Modell sie ablehnt.
 - Tool-Argumente `null` führen nicht mehr zum Absturz.
+- NVIDIA NIM: Modell-Whitelist, Modellauswahl im Assistenten und Standard von
+  `nemotron-nvidia` nannten fast nur noch abgeschaltete Modelle. Jetzt
+  Nemotron 3.5 Super VL, Nemotron 3.5 Lightning und Nemotron 3 Nano Omni.
 
 ### Konfiguration
 - `[proactive]` und `[hardware]` wurden nie gelesen und beim Speichern gelöscht:
   Warnschwellen und **Lüftersteuerung aus dem Assistenten wirken erst jetzt**.
   Unbekannte Abschnitte bleiben beim Speichern erhalten.
+- Updater: `repo_url` zeigte ohne eigenen Eintrag auf ein fremdes Repo statt auf
+  `RainbowLabsInc/PiClawOS`; der alte Wert wird beim Laden korrigiert.
 - Shell-Allowlist: `df` und `poweroff` statt `d` und `powerof`; bestehende
   Configs werden beim Laden korrigiert.
 

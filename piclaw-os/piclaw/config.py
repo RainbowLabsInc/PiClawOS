@@ -142,11 +142,14 @@ class ServicesConfig:
     )
 
 
+_DEFAULT_REPO_URL = "https://github.com/RainbowLabsInc/PiClawOS"
+
+
 @dataclass
 class UpdaterConfig:
     auto_check: bool = True
     channel: str = "stable"  # stable | beta
-    repo_url: str = "https://github.com/piclaw/piclaw"
+    repo_url: str = _DEFAULT_REPO_URL
     github_token: str = ""  # PAT für private Repos (git pull auth)
 
 
@@ -322,6 +325,16 @@ def _fix_allowlist_typos(shell: ShellConfig) -> None:
     shell.allowlist = fixed
 
 
+# Früherer Standardwert von [updater] repo_url: ein fremdes Repo. save() schreibt
+# alle Felder, deshalb steht er in jeder gespeicherten config.toml.
+_OLD_DEFAULT_REPO_URL = "https://github.com/piclaw/piclaw"
+
+
+def _fix_repo_url(updater: UpdaterConfig) -> None:
+    if updater.repo_url == _OLD_DEFAULT_REPO_URL:
+        updater.repo_url = _DEFAULT_REPO_URL
+
+
 def load() -> PiClawConfig:
     ensure_dirs()
     if not CONFIG_FILE.exists():
@@ -338,6 +351,7 @@ def load() -> PiClawConfig:
     cfg.gpio = _load_section(GPIOConfig, raw, "gpio")
     cfg.services = _load_section(ServicesConfig, raw, "services")
     cfg.updater = _load_section(UpdaterConfig, raw, "updater")
+    _fix_repo_url(cfg.updater)
     cfg.telegram = _load_section(TelegramConfig, raw, "telegram")
     cfg.discord = _load_section(DiscordConfig, raw, "discord")
     cfg.threema = _load_section(ThreemaConfig, raw, "threema")
